@@ -16,6 +16,7 @@ local EXPIRES = 1200            -- danach verfällt die Anordnung ohne Strafe
 local OFFER_TIME, FIRST_VISIT, NEXT_VISIT = 45, 60, 300
 local MISSED_VISIT = 60         -- wer das Angebot nur übersieht, wartet kürzer
 local PENALTY = 300
+local BOTCH_CHANCE = 0.10       -- gescheiterte Behandlung löst die Mutation aus
 
 local offer, offerTill, visitAt, autoAt = nil, 0, 0, nil
 local tooFast, quietTill, jumped = 0, 0, false
@@ -147,6 +148,11 @@ local function strike(order)
     local a = active(order.id)
     if a then a.till = math.min(math.max(a.till, time()) + PENALTY, time() + Diseases[a.id].minutes * 120) end
     finish(L.DOC_BAD, scold .. " " .. L.DOC_BAD_TEXT, { 1, 0.25, 0.2 })
+    -- Allein hat man fast nie zwei Krankheiten zugleich, darum gibt es die Mutation auch hier
+    if a and ns.Options().infectable and ns.CanCatch(ns.MUTATION) == "ok" and ns.random() < BOTCH_CHANCE then
+        ns.Chat(L.DOC_BOTCH)
+        ns.Catch(ns.MUTATION, "mutation")
+    end
 end
 
 function Doctor.Paused()
@@ -191,7 +197,7 @@ local function onEmote(token)
     local order = Doctor.Current()
     if not order or order.kind ~= "WAVE" then return end
     token = ns.Safe(token)
-    if type(token) ~= "string" or token:upper() ~= "WAVE" then return end
+    if type(token) ~= "string" or token:upper() ~= "WAVE" or Doctor.Paused() then return end
     if Read(UnitIsPlayer, "target") ~= true or Read(UnitIsUnit, "target", "player") then return end
     local name = ns.UnitFull("target")
     if not name then return end
@@ -253,7 +259,8 @@ local function resolveHeal()
     if not a then return end
     healAt = now
     local d, r, name = Diseases[a.id], ns.Record(a.id), healerName()
-    if r and name then r.healer = name end
+    -- Ohne Namen lieber keinen als den vom letzten Mal
+    if r then r.healer = name end
     heals.cured = heals.cured + 1
     local text = L.HEALED_BY:format(name or L.HEALER)
     ns.EndDisease(a.id)

@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.7.4"
+ns.VERSION = "0.7.5"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -136,11 +136,13 @@ function ns.Catch(id, kind, who, link)
     if not d or ns.CanCatch(id) ~= "ok" then return false end
     local now = time()
     if #db.active >= MAX_ACTIVE then
-        db.immune[db.active[1].id] = now + IMMUNE
-        table.remove(db.active, 1)
+        -- Die älteste muss weichen, aber nicht die, die der Arzt gerade behandelt
+        local out = db.order and db.active[1].id == db.order.id and 2 or 1
+        db.immune[db.active[out].id] = now + IMMUNE
+        table.remove(db.active, out)
     end
     link = link or 1
-    db.active[#db.active + 1] = { id = id, till = now + d.minutes * 60, link = link }
+    db.active[#db.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now }
     db.selected = id
 
     local r, isNew = db.records[id], false
@@ -157,6 +159,7 @@ function ns.Catch(id, kind, who, link)
     if d.patient and kind == "player" and link == 2 then from = L.DIRECT:format(d.streamer) end
     ns.Chat(L.CHAT_CAUGHT:format(ns.Colored(d), from))
     ns.UI.Card(d, kind == "mutation" and L.CARD_MUTATION or isNew and L.CARD_NEW or L.CARD_AGAIN, from, id, link)
+    ns.Effects.Fresh(d)
     ns.Effects.Update()
     ns.Doctor.Expect()
     ns.Changed()
@@ -199,7 +202,8 @@ function ns.Tick()
         -- Eine laufende Anordnung hält die Krankheit fest, sonst verpufft die Belohnung
         if a.till <= now and not (db.order and db.order.id == a.id) then
             table.remove(db.active, i)
-            db.immune[a.id] = now + IMMUNE
+            -- Zählt ab dem Krankheitsende, auch wenn man da nicht im Spiel war
+            db.immune[a.id] = a.till + IMMUNE
             ns.Chat(L.CHAT_CURED:format(ns.Colored(Diseases[a.id])))
             changed = true
         end
@@ -283,6 +287,8 @@ local touchAt = -TOUCH_PAUSE
 function ns.Touch(unit)
     local c = creature(unit)
     if not c then return end
+    local rest = (db.creatureFree or 0) - time()
+    if db.options.infectable and rest > 0 then return ns.Chat(L.NPC_REST:format(math.ceil(rest / 60))) end
     if GetTime() - touchAt < TOUCH_PAUSE then return end
     touchAt = GetTime()
     c.touch = true
@@ -358,6 +364,12 @@ local function prepare()
     for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false }) do
         if db.options[k] == nil then db.options[k] = v end
     end
+    -- Gespeichertes, das diese Version nicht kennt, würde später Fehler auslösen
+    for i = #db.active, 1, -1 do
+        if not Diseases[db.active[i].id] then table.remove(db.active, i) end
+    end
+    local o = db.order
+    if o and not (ns.Doctor.Orders[o.kind] and Diseases[o.id]) then db.order = nil end
 end
 
 local frame = CreateFrame("Frame")

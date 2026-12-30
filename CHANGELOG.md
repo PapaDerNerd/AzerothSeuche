@@ -1,5 +1,16 @@
 # Azeroth-Seuche
 
+## 0.7.5
+- Anfälle werden mit der Zeit seltener: erst alle 20 Sekunden, nach 1 Minute alle 40 bis 60, nach 5 Minuten alle 90 bis 150
+- Wer beim Arzt durchfällt, kann eine Mutation bekommen
+- Nach einer Ansteckung durch Kreaturen zeigt der Chat, wann du dir wieder etwas holen kannst
+- Behoben: Eine neue Krankheit bricht keine laufende Arztaufgabe mehr ab
+- Behoben: Kameraeinstellungen werden nur noch verändert, wenn sie sicher zurückgestellt werden können
+- Behoben: Im Impfpass blieb der Name des vorigen Heilers stehen, wenn der neue unbekannt war
+- Behoben: Winken zählt nicht mehr, während die Arztaufgabe pausiert
+- Behoben: Die Immunität beginnt am Ende der Krankheit und nicht erst beim nächsten Einloggen
+- Der Knopf "Eigene Seuche?" bleibt auch bei vielen Streamer-Seuchen sichtbar
+
 ## 0.7.4
 - Knopf "Eigene Seuche?" auf der Streamer-Seite im Impfpass: zeigt den Link zum Seuchen-Baukasten zum Kopieren
 

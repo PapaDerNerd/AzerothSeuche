@@ -29,6 +29,7 @@ local ALARM = { color = { 0.95, 0.12, 0.08 }, legend = true, cries = { "" },
 local GERMS, GERMS_WIDE = 10, 28
 local fx = NONE
 local ATTACK_EVERY, EMOTE_EVERY = 20, 60
+local due = {}                   -- wann der nächste Anfall einer Krankheit frühestens kommt
 local nextEmote = 0
 local shown, strength, alpha, clock, nextCry, cryAge, preview
 
@@ -42,6 +43,24 @@ local function current()
     local a = ns.Selected()
     return a and Diseases[a.id]
 end
+
+-- Anfangs alle 20 Sekunden, nach einer Minute seltener, nach fünf Minuten nur noch ab und zu
+local function pause(d)
+    local wait = ATTACK_EVERY
+    for _, a in ipairs(ns.Active()) do
+        if Diseases[a.id] == d then
+            a.from = a.from or time()
+            local age = time() - a.from
+            if age >= 300 then wait = 90 + math.random() * 60
+            elseif age >= 60 then wait = 40 + math.random() * 20 end
+        end
+    end
+    if ns.Options().attacks == 0 then wait = math.max(wait, 45 + math.random() * 45) end
+    return wait
+end
+
+-- Frisch angesteckt: Der erste Anfall kommt sofort
+function E.Fresh(d) due[d] = nil end
 
 local function resetGerm(g, first)
     local w, h = screen:GetWidth(), screen:GetHeight()
@@ -130,8 +149,14 @@ local function onUpdate(_, dt)
         end
     end
     if shown and clock >= nextCry then
-        nextCry = clock + (ns.Options().attacks == 0 and 45 + math.random() * 45 or ATTACK_EVERY)
-        if preview then say(shown) else attack(shown) end
+        if preview then
+            nextCry = clock + ATTACK_EVERY
+            say(shown)
+        else
+            local wait = pause(shown)
+            nextCry, due[shown] = clock + wait, GetTime() + wait
+            attack(shown)
+        end
     end
 end
 
@@ -174,7 +199,8 @@ end
 
 function E.Shout(d, text)
     if not screen or not shown then return end
-    nextCry = clock + ATTACK_EVERY
+    local wait = pause(d)
+    nextCry, due[d] = clock + wait, GetTime() + wait
     say(d, text)
 end
 
@@ -198,6 +224,8 @@ function E.Update()
         end
         -- Beim legendären Auftritt wartet der erste Spruch, bis das große Bild weg ist
         nextCry = clock + (d.legend and 8 or 2)
+        -- Nach einem Kampf geht es dort weiter, wo es aufgehört hat
+        if due[d] then nextCry = math.max(nextCry, clock + due[d] - GetTime()) end
     end
     shown = d
     if d then screen:Show() end

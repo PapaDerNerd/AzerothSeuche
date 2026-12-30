@@ -83,10 +83,10 @@ ns.Diseases = {
             { "Is it hot in here?", "Who said that?", "The voices want cookies." },
             { "Sweating", "Voices in the ear", "Cookies vanish without a trace" } }),
     D("HAKKAR", 4, 10, "Spell_Shadow_LifeDrain", { 0.85, 0.05, 0.1 }, "groan", {},
-        { "Hakkars Andenken", "Geschichte wiederholt sich. Diesmal zum Glück ohne Leichenberge.", "Zwei Krankheiten zugleich vertragen sich nicht immer.",
+        { "Hakkars Andenken", "Geschichte wiederholt sich. Diesmal zum Glück ohne Leichenberge.", "Zwei Krankheiten zugleich vertragen sich nicht immer. Schlechte Patienten und ihr Arzt auch nicht.",
             { "Bloß nicht nach Orgrimmar!", "Haltet Abstand!", "2005 hat angerufen." },
             { "Rote Flecken", "Drang in volle Hauptstädte", "Alle anderen laufen weg" } },
-        { "Hakkar's Souvenir", "History repeats itself. Luckily without the piles of bones.", "Two diseases at once do not always get along.",
+        { "Hakkar's Souvenir", "History repeats itself. Luckily without the piles of bones.", "Two diseases at once do not always get along. Neither do bad patients and their doctor.",
             { "Do not go to Orgrimmar!", "Keep your distance!", "2005 called." },
             { "Red spots", "Urge to visit crowded cities", "Everyone else runs away" } }),
 }

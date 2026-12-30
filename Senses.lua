@@ -16,15 +16,32 @@ local function set(name, value) return (pcall(C_CVar.SetCVar, name, tostring(val
 
 local function remember()
     local db = ns.DB()
-    if db.camera then return end
-    db.camera = { [SHOULDER] = get(SHOULDER), [HEAD] = get(HEAD), [CENTERED] = get(CENTERED) }
+    db.camera = db.camera or {}
+    for _, name in ipairs({ SHOULDER, HEAD, CENTERED }) do
+        if db.camera[name] == nil then db.camera[name] = get(name) end
+    end
+end
+
+-- Verändert nur, was sich vorher merken ließ
+local function change(name, value)
+    local saved = ns.DB().camera
+    return saved ~= nil and saved[name] ~= nil and set(name, value)
+end
+
+local function same(a, b)
+    a, b = tonumber(a) or a, tonumber(b) or b
+    if type(a) == "number" and type(b) == "number" then return math.abs(a - b) < 0.001 end
+    return a == b
 end
 
 local function restore()
     local db = ns.DB()
     if not db or not db.camera then return end
-    for name, value in pairs(db.camera) do set(name, value) end
-    db.camera = nil
+    -- Was sich nicht zurückstellen ließ, bleibt gemerkt und kommt beim nächsten Mal dran
+    for name, value in pairs(db.camera) do
+        if set(name, value) and same(get(name), value) then db.camera[name] = nil end
+    end
+    if next(db.camera) == nil then db.camera = nil end
 end
 
 local function stopSpin()
@@ -54,7 +71,7 @@ local function onUpdate(_, dt)
     if mode == "sway" or fade > 0 then
         -- weich ein- und ausblenden, damit nichts ruckt
         fade = math.max(0, math.min(1, fade + (mode == "sway" and dt or -dt) / 2))
-        set(SHOULDER, ("%.3f"):format(fade * (math.sin(clock * 0.9) * 1.1 + math.sin(clock * 0.37) * 0.7)))
+        change(SHOULDER, ("%.3f"):format(fade * (math.sin(clock * 0.9) * 1.1 + math.sin(clock * 0.37) * 0.7)))
     end
     if not mode and fade <= 0 and spinning <= 0 then stopAll() end
 end
@@ -93,9 +110,9 @@ function S.Update(d, strength)
     if wanted and mode ~= wanted then
         remember()
         -- Diese Voreinstellung hält die Figur in der Mitte und würde das Schwanken aufheben
-        set(CENTERED, 0)
-        S.works = set(SHOULDER, "0.010") and tonumber(get(SHOULDER) or "") == 0.01
-        set(HEAD, 1)
+        change(CENTERED, 0)
+        S.works = change(SHOULDER, "0.010") and tonumber(get(SHOULDER) or "") == 0.01
+        change(HEAD, 1)
         if not frame then
             frame = CreateFrame("Frame")
             frame:SetScript("OnUpdate", onUpdate)

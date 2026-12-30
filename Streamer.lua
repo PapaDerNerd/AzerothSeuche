@@ -124,6 +124,8 @@ function Streamer.Outbreak(id)
     for _, a in ipairs(db.active) do
         if a.id == id then
             a.till, a.link, db.selected = time() + Diseases[id].minutes * 60, 1, id
+            a.from = time()
+            ns.Effects.Fresh(Diseases[id])
             ns.Effects.Update()
             ns.Changed()
             return ns.Chat(L.OUTBREAK_AGAIN:format(ns.Colored(Diseases[id])))

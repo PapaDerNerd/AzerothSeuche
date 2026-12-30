@@ -343,6 +343,8 @@ for id in ipairs(Diseases) do normal[id] = id end
 local LISTS = { normal, ns.Kalimdor, ns.East, ns.Races, ns.Streamer.ids }
 local ROWS = 10
 local tab, first = 1, 0         -- offene Seite und wie viele Zeilen davor liegen
+-- Auf der Streamer-Seite bleibt die letzte Zeile für den Knopf "Eigene Seuche?" frei
+local function perPage(t) return LISTS[t] == ns.Streamer.ids and ROWS - 1 or ROWS end
 
 local function count(ids)
     local n = 0
@@ -355,13 +357,13 @@ local function open(id)
     chosen = id
     for t, ids in ipairs(LISTS) do
         for i, other in ipairs(ids) do
-            if other == id then tab, first = t, math.floor((i - 1) / ROWS) * ROWS end
+            if other == id then tab, first = t, math.floor((i - 1) / perPage(t)) * perPage(t) end
         end
     end
 end
 
 local function turn(by)
-    local to = first + by * ROWS
+    local to = first + by * perPage(tab)
     if to < 0 or to >= #LISTS[tab] then return end
     first = to
 end
@@ -598,17 +600,16 @@ function UI.Refresh()
     book.motto:SetText(honor and L.HONOR .. ": " .. honor or L.MOTTO)
     book.motto:SetTextColor(unpack(honor and PAPER_RARITY[4] or GREY))
     book.progress:SetText(L.TOTAL:format(n, all))
-    local pages = math.ceil(#LISTS[tab] / ROWS)
-    book.pager:SetText(L.PAGER:format(first / ROWS + 1, pages))
+    local pages = math.ceil(#LISTS[tab] / perPage(tab))
+    book.pager:SetText(L.PAGER:format(first / perPage(tab) + 1, pages))
     book.back:SetShown(pages > 1)
     book.next:SetShown(pages > 1)
     book.pager:SetShown(pages > 1 and not ns.Streamer.IsMine(chosen))
     book.outbreak:SetShown(ns.Streamer.IsMine(chosen))
     local ids = LISTS[tab]
-    -- Nur auf der Streamer-Seite, und solange die letzte Zeile der Liste frei ist
-    book.own:SetShown(ids == ns.Streamer.ids and #ids - first < ROWS)
+    book.own:SetShown(ids == ns.Streamer.ids)
     for i, r in ipairs(rows) do
-        local id = ids[first + i]
+        local id = i <= perPage(tab) and ids[first + i] or nil
         r:SetShown(id ~= nil)
         -- Leere Zeilen auf der Streamer-Seite zeigen nichts, brauchen aber gültige Werte
         id = id or 1

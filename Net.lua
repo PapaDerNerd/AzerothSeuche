@@ -96,7 +96,7 @@ local function onSneeze(sender, id, link, nonce)
     local name = Net.ShowName(sender)
     if result == 1 then
         ns.Effects.Sound("achoo")
-        ns.Catch(id, "player", name, link + 1)
+        ns.Catch(id, "player", name, math.min(link + 1, MAX_LINK))
     elseif result == 5 then
         ns.Chat(L.CHAT_RESISTED:format(name, ns.Colored(d)))
     elseif result ~= 4 then
