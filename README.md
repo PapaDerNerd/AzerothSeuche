@@ -36,7 +36,13 @@ Somewhere in Azeroth you will catch the Sewer Rat Sniffles, Kodo Burps or a bad 
 
 ![A legendary streamer plague](screenshots/de_legende.jpg)
 
-Design your own plague with name, germ, symptoms, shouts and sound in the [plague builder](https://claude.ai/artifact/7unvkBMpc9LzN1rfw8s9Wv) (in German). It is free of charge. Your plague is added with one of the next updates.
+Want your own plague? It is free of charge, and only your character can start it:
+
+1. Design it in the [plague builder](https://claude.ai/artifact/7unvkBMpc9LzN1rfw8s9Wv) (in German): name, germ, symptoms, shouts and sound, even your own picture.
+2. Click "Anfrage kopieren" there to copy your request.
+3. Paste it into the [request form](https://docs.google.com/forms/d/e/1FAIpQLSe4jjJrYF8JgFHlA4y-phMg-ZuM_ZtoA7YLmi8aaTlEUyYhUA/viewform) and send it. No sign-in needed.
+
+I will contact you briefly through your channel to make sure the request is really yours. Your plague is then added with one of the next updates.
 
 ## Commands
 
@@ -103,7 +109,13 @@ Irgendwo in Azeroth erwischt dich der Kanalratten-Schnupfen, der Kodo-Rülpser o
 
 ![Eine legendäre Streamer-Seuche](screenshots/de_legende.jpg)
 
-Stell dir im [Seuchen-Baukasten](https://claude.ai/artifact/7unvkBMpc9LzN1rfw8s9Wv) deine eigene Seuche zusammen, mit Name, Keim, Symptomen, Sprüchen und Geräusch. Das ist kostenlos. Deine Seuche kommt mit einem der nächsten Updates ins Addon.
+Du willst deine eigene Seuche? Sie ist kostenlos, und nur dein Charakter kann sie auslösen:
+
+1. Stell sie im [Seuchen-Baukasten](https://claude.ai/artifact/7unvkBMpc9LzN1rfw8s9Wv) zusammen: Name, Keim, Symptome, Sprüche und Geräusch, sogar mit eigenem Bild.
+2. Klick dort auf „Anfrage kopieren“.
+3. Füg den Text ins [Anfrageformular](https://docs.google.com/forms/d/e/1FAIpQLSe4jjJrYF8JgFHlA4y-phMg-ZuM_ZtoA7YLmi8aaTlEUyYhUA/viewform) ein und schick es ab. Eine Anmeldung brauchst du nicht.
+
+Ich melde mich kurz über deinen Kanal, um sicherzugehen, dass die Anfrage wirklich von dir kommt. Danach kommt deine Seuche mit einem der nächsten Updates ins Addon.
 
 ## Befehle
 
