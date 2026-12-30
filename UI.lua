@@ -391,6 +391,62 @@ local function createRow(i)
     rows[i] = r
 end
 
+-- Fenster mit dem Link zum Baukasten. Addons können keine Webseiten öffnen, nur Text zum Kopieren zeigen.
+local KIT = "https://claude.ai/artifact/7unvkBMpc9LzN1rfw8s9Wv"
+local link
+local function showLink()
+    if not link then
+        link = CreateFrame("Frame", "AzerothSeucheLink", UIParent)
+        link:SetSize(560, 196)
+        link:SetPoint("CENTER", 0, 60)
+        link:SetFrameStrata("DIALOG")
+        link:SetToplevel(true)
+        link:EnableMouse(true)
+        tinsert(UISpecialFrames, "AzerothSeucheLink")
+        fill(link, "BACKGROUND", 0.3, 0.19, 0.1):SetAllPoints()
+        local paper = fill(link, "BORDER", 0.95, 0.92, 0.84)
+        paper:SetPoint("TOPLEFT", 6, -6)
+        paper:SetPoint("BOTTOMRIGHT", -6, 6)
+        local title = text(link, 20, INK)
+        title:SetPoint("TOPLEFT", 24, -22)
+        title:SetText(L.OWN)
+        local info = text(link, 14, INK)
+        info:SetPoint("TOPLEFT", 24, -54)
+        info:SetWidth(512)
+        info:SetSpacing(3)
+        info:SetText(L.OWN_TEXT)
+        local box = CreateFrame("EditBox", nil, link)
+        box:SetSize(500, 30)
+        box:SetPoint("BOTTOMLEFT", 30, 24)
+        local frame = fill(box, "BACKGROUND", 0.55, 0.48, 0.38)
+        frame:SetPoint("TOPLEFT", -6, 1)
+        frame:SetPoint("BOTTOMRIGHT", 6, -1)
+        local inner = fill(box, "BORDER", 1, 0.99, 0.95)
+        inner:SetPoint("TOPLEFT", -5, 0)
+        inner:SetPoint("BOTTOMRIGHT", 5, 0)
+        box:SetFont(STANDARD_TEXT_FONT, 14, "")
+        box:SetTextColor(INK[1], INK[2], INK[3])
+        box:SetAutoFocus(false)
+        -- Der Link bleibt stehen, auch wenn jemand hineintippt
+        box:SetScript("OnTextChanged", function(self, typed)
+            if typed then
+                self:SetText(KIT)
+                self:HighlightText()
+            end
+        end)
+        box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+        box:SetScript("OnEscapePressed", function() link:Hide() end)
+        link.box = box
+        local close = CreateFrame("Button", nil, link, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT", -4, -4)
+        close:SetScript("OnClick", function() link:Hide() end)
+    end
+    link:Show()
+    link.box:SetText(KIT)
+    link.box:SetFocus()
+    link.box:HighlightText()
+end
+
 local BOOK_W, BOOK_H = 860, 726
 
 local function createBook()
@@ -461,6 +517,9 @@ local function createBook()
     -- unter der Liste, bei mehreren Seiten zwischen den Blätter-Knöpfen
     book.outbreak:SetPoint("TOPLEFT", 84, -604)
     book.outbreak.text:SetText(L.OUTBREAK)
+    book.own = paperButton(book, 240, showLink, true)
+    book.own:SetPoint("TOPLEFT", 84, -560)
+    book.own.text:SetText(L.OWN)
 
     book.icon = icon(book, 88)
     book.icon:SetPoint("TOPLEFT", 424, -156)
@@ -546,6 +605,8 @@ function UI.Refresh()
     book.pager:SetShown(pages > 1 and not ns.Streamer.IsMine(chosen))
     book.outbreak:SetShown(ns.Streamer.IsMine(chosen))
     local ids = LISTS[tab]
+    -- Nur auf der Streamer-Seite, und solange die letzte Zeile der Liste frei ist
+    book.own:SetShown(ids == ns.Streamer.ids and #ids - first < ROWS)
     for i, r in ipairs(rows) do
         local id = ids[first + i]
         r:SetShown(id ~= nil)

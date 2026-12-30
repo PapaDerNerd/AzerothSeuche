@@ -1,5 +1,8 @@
 # Azeroth-Seuche
 
+## 0.7.4
+- Knopf "Eigene Seuche?" auf der Streamer-Seite im Impfpass: zeigt den Link zum Seuchen-Baukasten zum Kopieren
+
 ## 0.7.3
 - Impfpass deutlich größer, mit größerer Schrift und mehr Abstand
 
