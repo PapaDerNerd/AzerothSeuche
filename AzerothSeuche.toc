@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Azeroth Plague
+## Title-deDE: Azeroth-Seuche
+## Notes: Catch silly diseases, collect them all and sneeze them on other players. /plague
+## Notes-deDE: Fang dir alberne Krankheiten ein, sammle sie alle und niese andere Spieler an. /seuche
+## Author: PapaDerNerd
+## Version: 0.7.3
+## SavedVariables: AzerothSeucheDB
+## IconTexture: Interface\AddOns\AzerothSeuche\Media\icon
+## AddonCompartmentFunc: AzerothSeuche_Toggle
+
+Locales.lua
+Data.lua
+Core.lua
+World.lua
+Streamer.lua
+Net.lua
+Senses.lua
+Effects.lua
+Doctor.lua
+UI.lua
