@@ -40,6 +40,8 @@ Doctor.Orders = {
         return speed() > 0 and not mounted() and STEP or 0, mounted()
     end },
     REST = { goal = 60, check = function() return Read(IsResting) == true and STEP or 0, false end },
+    -- Nur bei Hakkars Andenken: draußen bleiben. In der Stadt geht es bloß nicht weiter.
+    QUARANTINE = { goal = 180, check = function() return Read(IsResting) == false and STEP or 0, false end },
     WAVE = { goal = 3, count = true, check = function() return 0, false end },
 }
 local LIST = { "WALK", "JUMP", "MOUNT", "REST", "WAVE" }
@@ -72,6 +74,7 @@ local function makeOffer()
         local o = Doctor.Orders[kind]
         if kind ~= me.lastOrder and (not o.fits or o.fits()) then pool[#pool + 1] = kind end
     end
+    if a.id == ns.MUTATION then pool = { "QUARANTINE" } end
     offer = { kind = pool[ns.random(#pool)], id = a.id }
     offerTill = GetTime() + OFFER_TIME
     show()

@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.7.6"
+ns.VERSION = "0.7.9"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -133,7 +133,7 @@ function ns.Jumps(id)
     return d.isStreamer or ns.random() < (RARITY_CHANCE[d.rarity] or 1)
 end
 
--- kind: "player", "npc", "starter" oder "mutation"; link = wievieltes Glied der Kette
+-- kind: "player", "npc", "pet", "starter" oder "mutation"; link = wievieltes Glied der Kette
 function ns.Catch(id, kind, who, link)
     local d = Diseases[id]
     if not d or ns.CanCatch(id) ~= "ok" then return false end
@@ -145,7 +145,7 @@ function ns.Catch(id, kind, who, link)
         table.remove(me.active, out)
     end
     link = link or 1
-    me.active[#me.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now }
+    me.active[#me.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now, pet = kind == "pet" or nil }
     me.selected = id
 
     local r, isNew = db.records[id], false
@@ -161,7 +161,7 @@ function ns.Catch(id, kind, who, link)
     local from = ns.Origin(kind, who)
     if d.patient and kind == "player" and link == 2 then from = L.DIRECT:format(d.streamer) end
     ns.Chat(L.CHAT_CAUGHT:format(ns.Colored(d), from))
-    ns.UI.Card(d, kind == "mutation" and L.CARD_MUTATION or isNew and L.CARD_NEW or L.CARD_AGAIN, from, id, link)
+    ns.UI.Card(d, kind == "mutation" and L.CARD_MUTATION or kind == "pet" and L.CARD_PET or isNew and L.CARD_NEW or L.CARD_AGAIN, from, id, link)
     ns.Effects.Fresh(d)
     ns.Effects.Update()
     ns.Doctor.Expect()
@@ -188,6 +188,7 @@ function ns.Origin(kind, who)
     if kind == "starter" then return L.CAUGHT_STARTER end
     if kind == "mutation" then return L.CAUGHT_MUTATION end
     if kind == "patient" then return L.PATIENT_ZERO end
+    if kind == "pet" then return L.CAUGHT_PET:format(who or L.PET) end
     return L.CAUGHT_FROM:format(who or L.NPC)
 end
 
@@ -207,12 +208,47 @@ function ns.Tick()
             table.remove(me.active, i)
             -- Zählt ab dem Krankheitsende, auch wenn man da nicht im Spiel war
             me.immune[a.id] = a.till + IMMUNE
-            ns.Chat(L.CHAT_CURED:format(ns.Colored(Diseases[a.id])))
+            ns.Chat(L.CHAT_CURED:format(ns.Colored(Diseases[a.id])) .. (a.id == ns.MUTATION and " " .. L.CURED_2005 or ""))
             changed = true
         end
     end
     if changed then ns.Effects.Update() ns.Changed() end
     ns.UI.UpdateButton()
+end
+
+------------------------------------------------------------------ Hakkars Andenken: Es war 2005
+-- Am 13. September 2005 entkam Hakkars "Verdorbenes Blut" aus Zul'Gurub. Schuld waren die Begleiter: Wer sie
+-- krank wegschickte, holte sie in der Hauptstadt krank wieder heraus. Genau das passiert hier auch, nur harmlos.
+local CITY_PAUSE = 600
+local petOut, petName, city, cityAt = nil, nil, nil, -CITY_PAUSE
+
+local function watchPet()
+    local out = Read(UnitExists, "pet")
+    if type(out) ~= "boolean" then return end
+    if out then petName = Read(UnitName, "pet") end
+    local _, a = find(ns.MUTATION)
+    -- Vom Begleiter zurückbekommen zählt nicht noch einmal, sonst hört es nie auf
+    if petOut and not out and a and not a.pet and not me.petGerm then
+        me.petGerm = type(petName) == "string" and petName or true
+        ns.Chat(L.PET_TAKES:format(petName or L.PET))
+    end
+    petOut = out
+    if out and me.petGerm and not a and db.options.infectable and not InCombatLockdown() and ns.CanCatch(ns.MUTATION) == "ok" then
+        local name = me.petGerm
+        me.petGerm = nil
+        if ns.Catch(ns.MUTATION, "pet", type(name) == "string" and name or nil) then ns.Effects.Shout(Diseases[ns.MUTATION], L.PET_SHOUT) end
+    end
+end
+
+-- Wer Hakkars Andenken in eine Hauptstadt trägt, bekommt einen passenden Spruch
+local function watchCity()
+    local map = Read(C_Map.GetBestMapForUnit, "player")
+    if not map or map == city then return end
+    city = map
+    local a = ns.Selected()
+    if not ns.CityRaces[map] or not a or a.id ~= ns.MUTATION or GetTime() - cityAt < CITY_PAUSE or InCombatLockdown() then return end
+    cityAt = GetTime()
+    ns.Effects.Shout(Diseases[a.id], L.CITY_2005[map] or L.CITY_2005[0])
 end
 
 ------------------------------------------------------------------ Ansteckung durch Kreaturen
@@ -290,6 +326,9 @@ local touchAt = -TOUCH_PAUSE
 function ns.Touch(unit)
     local c = creature(unit)
     if not c then return end
+    -- 2005 trugen Wachen und Händler die Seuche weiter, ohne selbst krank zu werden
+    local a = ns.Selected()
+    if a and a.id == ns.MUTATION then return ns.Chat(L.NPC_CARRIER:format(c.name or L.NPC)) end
     local rest = (me.creatureFree or 0) - time()
     if db.options.infectable and rest > 0 then return ns.Chat(L.NPC_REST:format(math.ceil(rest / 60))) end
     if GetTime() - touchAt < TOUCH_PAUSE then return end
@@ -400,7 +439,7 @@ frame:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         self:RegisterEvent("PLAYER_TARGET_CHANGED")
-        C_Timer.NewTicker(1, function() watchFoe() ns.Tick() end)
+        C_Timer.NewTicker(1, function() watchFoe() ns.Tick() watchPet() watchCity() end)
         ns.Chat(L.READY)
         C_Timer.After(5, function()
             ns.Effects.Update()

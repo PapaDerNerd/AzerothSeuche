@@ -1,5 +1,16 @@
 # Azeroth-Seuche
 
+## 0.7.9
+- Ein Spruch verrät das Geheimnis von Hakkars Andenken nicht mehr zu früh
+
+## 0.7.8
+- Behoben: Bei Quarantäne, Bettruhe und Sozialtherapie stand fälschlich eine Strafe auf der ärztlichen Anordnung
+
+## 0.7.7
+- Hakkars Andenken hat jetzt ein Geheimnis. Wer 2005 dabei war, ahnt vielleicht etwas.
+- Doktor Murksel verordnet dagegen Quarantäne
+- Neue Sprüche dazu
+
 ## 0.7.6
 - Jeder Charakter ist jetzt für sich krank: Krankheiten, Immunität, Arztaufgabe und Sperrzeit gelten nur noch für ihn
 - Impfpass, Stempel, Statistik und Einstellungen bleiben für alle Charaktere gemeinsam

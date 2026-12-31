@@ -84,10 +84,10 @@ ns.Diseases = {
             { "Sweating", "Voices in the ear", "Cookies vanish without a trace" } }),
     D("HAKKAR", 4, 10, "Spell_Shadow_LifeDrain", { 0.85, 0.05, 0.1 }, "groan", {},
         { "Hakkars Andenken", "Geschichte wiederholt sich. Diesmal zum Glück ohne Leichenberge.", "Zwei Krankheiten zugleich vertragen sich nicht immer. Schlechte Patienten und ihr Arzt auch nicht.",
-            { "Bloß nicht nach Orgrimmar!", "Haltet Abstand!", "2005 hat angerufen." },
+            { "Bloß nicht nach Orgrimmar!", "Haltet Abstand!", "2005 hat angerufen.", "Das ist kein Bug, das ist Geschichte!" },
             { "Rote Flecken", "Drang in volle Hauptstädte", "Alle anderen laufen weg" } },
         { "Hakkar's Souvenir", "History repeats itself. Luckily without the piles of bones.", "Two diseases at once do not always get along. Neither do bad patients and their doctor.",
-            { "Do not go to Orgrimmar!", "Keep your distance!", "2005 called." },
+            { "Do not go to Orgrimmar!", "Keep your distance!", "2005 called.", "It's not a bug, it's history!" },
             { "Red spots", "Urge to visit crowded cities", "Everyone else runs away" } }),
 }
 ns.MUTATION, ns.STARTERS = 10, { 1, 2, 3, 4 }

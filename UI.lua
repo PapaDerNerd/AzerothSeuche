@@ -320,7 +320,7 @@ function UI.UpdateOrder()
     sheet.title:SetText(L.DOC_OFFER)
     sheet.doctor:SetText(L.DOCTOR .. ", " .. Diseases[o.id].name)
     sheet.text:SetText(ns.Doctor.Text(o.kind))
-    sheet.reward:SetText(offer and L.DOC_REWARD or order.strikes > 0 and L.DOC_WARNED or "")
+    sheet.reward:SetText(offer and (L.SCOLD[o.kind] and L.DOC_REWARD or L.DOC_REWARD_SAFE) or order.strikes > 0 and L.DOC_WARNED or "")
     for _, k in ipairs({ "yes", "no" }) do sheet[k]:SetShown(offer ~= nil) end
     for _, k in ipairs({ "back", "bar", "count" }) do sheet[k]:SetShown(offer == nil) end
     if offer then return end
@@ -644,7 +644,7 @@ function UI.Refresh()
         local honor = ns.Streamer.Honor(chosen)
         book.text:SetText(d.text)
         book.symptoms:SetText(L.SYMPTOMS .. ":\n- " .. table.concat(d.symptoms, "\n- "))
-        local from = r.kind == "starter" and L.CAUGHT_STARTER or r.kind == "mutation" and L.CAUGHT_MUTATION or r.kind == "patient" and L.PATIENT_ZERO or r.who or L.NPC
+        local from = r.kind == "starter" and L.CAUGHT_STARTER or r.kind == "mutation" and L.CAUGHT_MUTATION or r.kind == "patient" and L.PATIENT_ZERO or r.kind == "pet" and L.CAUGHT_PET:format(r.who or L.PET) or r.who or L.NPC
         book.facts:SetText(table.concat({
             L.FIRST .. ": " .. date(L.DATE, r.first),
             L.WHERE .. ": " .. (r.zone or "?"),
