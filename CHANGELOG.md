@@ -1,5 +1,9 @@
 # Azeroth-Seuche
 
+## 0.7.6
+- Jeder Charakter ist jetzt für sich krank: Krankheiten, Immunität, Arztaufgabe und Sperrzeit gelten nur noch für ihn
+- Impfpass, Stempel, Statistik und Einstellungen bleiben für alle Charaktere gemeinsam
+
 ## 0.7.5
 - Anfälle werden mit der Zeit seltener: erst alle 20 Sekunden, nach 1 Minute alle 40 bis 60, nach 5 Minuten alle 90 bis 150
 - Wer beim Arzt durchfällt, kann eine Mutation bekommen

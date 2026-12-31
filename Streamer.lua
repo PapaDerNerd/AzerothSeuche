@@ -120,10 +120,10 @@ function Streamer.Outbreak(id)
         for _, i in ipairs(Streamer.ids) do if Streamer.IsMine(i) then id = i end end
     end
     if not id or not Streamer.IsMine(id) then return ns.Chat(L.NOT_PATIENT) end
-    local db = ns.DB()
-    for _, a in ipairs(db.active) do
+    local me = ns.Me()
+    for _, a in ipairs(me.active) do
         if a.id == id then
-            a.till, a.link, db.selected = time() + Diseases[id].minutes * 60, 1, id
+            a.till, a.link, me.selected = time() + Diseases[id].minutes * 60, 1, id
             a.from = time()
             ns.Effects.Fresh(Diseases[id])
             ns.Effects.Update()
@@ -131,7 +131,7 @@ function Streamer.Outbreak(id)
             return ns.Chat(L.OUTBREAK_AGAIN:format(ns.Colored(Diseases[id])))
         end
     end
-    db.immune[id] = nil
+    me.immune[id] = nil
     ns.Catch(id, "patient", nil, 1)
 end
 

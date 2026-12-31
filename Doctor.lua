@@ -36,7 +36,7 @@ Doctor.Orders = {
         jumped = false
         return speed() > 0 and STEP or 0, bad
     end },
-    MOUNT = { goal = 300, fits = function() return ns.DB().rides end, check = function()
+    MOUNT = { goal = 300, fits = function() return ns.Me().rides end, check = function()
         return speed() > 0 and not mounted() and STEP or 0, mounted()
     end },
     REST = { goal = 60, check = function() return Read(IsResting) == true and STEP or 0, false end },
@@ -44,7 +44,7 @@ Doctor.Orders = {
 }
 local LIST = { "WALK", "JUMP", "MOUNT", "REST", "WAVE" }
 
-function Doctor.Current() return ns.DB().order end
+function Doctor.Current() return ns.Me().order end
 function Doctor.Pending() return offer end
 
 local function active(id)
@@ -67,10 +67,10 @@ local function show() ns.UI.UpdateOrder() ns.Changed() end
 local function makeOffer()
     local a = ns.Selected()
     if not a or Doctor.Current() then return end
-    local pool, db = {}, ns.DB()
+    local pool, me = {}, ns.Me()
     for _, kind in ipairs(LIST) do
         local o = Doctor.Orders[kind]
-        if kind ~= db.lastOrder and (not o.fits or o.fits()) then pool[#pool + 1] = kind end
+        if kind ~= me.lastOrder and (not o.fits or o.fits()) then pool[#pool + 1] = kind end
     end
     offer = { kind = pool[ns.random(#pool)], id = a.id }
     offerTill = GetTime() + OFFER_TIME
@@ -105,9 +105,9 @@ end
 function Doctor.Accept()
     if not offer then return end
     if not active(offer.id) then offer = nil return show() end
-    local db = ns.DB()
-    db.order = { kind = offer.kind, id = offer.id, done = 0, strikes = 0, start = time(), names = {} }
-    db.lastOrder = offer.kind
+    local me = ns.Me()
+    me.order = { kind = offer.kind, id = offer.id, done = 0, strikes = 0, start = time(), names = {} }
+    me.lastOrder = offer.kind
     offer, tooFast, jumped = nil, 0, false
     quietTill = GetTime() + STRIKE_PAUSE
     show()
@@ -115,9 +115,9 @@ end
 
 ------------------------------------------------------------------ Ausgang
 local function finish(title, text, color)
-    local db = ns.DB()
-    local d = Diseases[db.order.id]
-    db.order = nil
+    local me = ns.Me()
+    local d = Diseases[me.order.id]
+    me.order = nil
     visitAt = GetTime() + NEXT_VISIT
     ns.Chat(title .. " " .. text)
     ns.UI.Notice(d.icon, title, L.DOCTOR, text, color)
@@ -161,15 +161,15 @@ function Doctor.Paused()
 end
 
 local function tick()
-    local db, now = ns.DB(), GetTime()
-    if mounted() then db.rides = true end
+    local me, now = ns.Me(), GetTime()
+    if mounted() then me.rides = true end
     if offer and (now > offerTill or not active(offer.id)) then missed() end
     if autoAt and now >= autoAt and not InCombatLockdown() and not IsInInstance() then
         autoAt = nil
         if not offer and now >= visitAt then makeOffer() end
     end
 
-    local order = db.order
+    local order = me.order
     if not order then return end
     if not active(order.id) or time() - order.start > EXPIRES or not Doctor.Orders[order.kind] then
         return finish(L.DOC_OVER, L.DOC_OVER_TEXT, { 0.8, 0.8, 0.8 })

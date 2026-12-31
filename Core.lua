@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.7.5"
+ns.VERSION = "0.7.6"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -17,7 +17,9 @@ local TYPE_BY_NAME = { Beast = 1, Wildtier = 1, Dragonkin = 2, Drachkin = 2, Dem
 
 ns.TYPE_BY_NAME = TYPE_BY_NAME
 
-local db
+-- db: Impfpass und Einstellungen, für alle Charaktere gemeinsam
+-- me: wie es diesem einen Charakter gerade geht
+local db, me
 ns.random = math.random
 
 ------------------------------------------------------------------ Helfer
@@ -65,11 +67,12 @@ end
 
 ------------------------------------------------------------------ Zustand
 local function find(id)
-    for i, a in ipairs(db.active) do if a.id == id then return i, a end end
+    for i, a in ipairs(me.active) do if a.id == id then return i, a end end
 end
 
 function ns.DB() return db end
-function ns.Active() return db.active end
+function ns.Me() return me end
+function ns.Active() return me.active end
 function ns.Options() return db.options end
 function ns.Record(id) return db.records[id] end
 function ns.Given() return db.given end
@@ -82,14 +85,14 @@ end
 
 -- Die Krankheit, die beim Niesen weitergegeben wird
 function ns.Selected()
-    local _, a = find(db.selected)
-    return a or db.active[#db.active]
+    local _, a = find(me.selected)
+    return a or me.active[#me.active]
 end
 
 function ns.CycleSelected()
-    if #db.active == 0 then return end
+    if #me.active == 0 then return end
     local i = find(ns.Selected().id)
-    db.selected = db.active[i % #db.active + 1].id
+    me.selected = me.active[i % #me.active + 1].id
     ns.Changed()
 end
 
@@ -98,7 +101,7 @@ function ns.Changed() if ns.UI then ns.UI.Refresh() end end
 -- "ok", "has" oder "immune"
 function ns.CanCatch(id)
     if find(id) then return "has" end
-    if (db.immune[id] or 0) > time() then return "immune" end
+    if (me.immune[id] or 0) > time() then return "immune" end
     return "ok"
 end
 
@@ -135,15 +138,15 @@ function ns.Catch(id, kind, who, link)
     local d = Diseases[id]
     if not d or ns.CanCatch(id) ~= "ok" then return false end
     local now = time()
-    if #db.active >= MAX_ACTIVE then
+    if #me.active >= MAX_ACTIVE then
         -- Die älteste muss weichen, aber nicht die, die der Arzt gerade behandelt
-        local out = db.order and db.active[1].id == db.order.id and 2 or 1
-        db.immune[db.active[out].id] = now + IMMUNE
-        table.remove(db.active, out)
+        local out = me.order and me.active[1].id == me.order.id and 2 or 1
+        me.immune[me.active[out].id] = now + IMMUNE
+        table.remove(me.active, out)
     end
     link = link or 1
-    db.active[#db.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now }
-    db.selected = id
+    me.active[#me.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now }
+    me.selected = id
 
     local r, isNew = db.records[id], false
     if r then
@@ -164,7 +167,7 @@ function ns.Catch(id, kind, who, link)
     ns.Doctor.Expect()
     ns.Changed()
 
-    if #db.active >= 2 and id ~= ns.MUTATION and ns.random() < MUTATION_CHANCE then
+    if #me.active >= 2 and id ~= ns.MUTATION and ns.random() < MUTATION_CHANCE then
         ns.Catch(ns.MUTATION, "mutation")
     end
     return true
@@ -174,8 +177,8 @@ end
 function ns.EndDisease(id)
     local i = find(id)
     if not i then return false end
-    table.remove(db.active, i)
-    db.immune[id] = time() + IMMUNE
+    table.remove(me.active, i)
+    me.immune[id] = time() + IMMUNE
     ns.Effects.Update()
     ns.Changed()
     return true
@@ -197,13 +200,13 @@ end
 
 function ns.Tick()
     local now, changed = time(), false
-    for i = #db.active, 1, -1 do
-        local a = db.active[i]
+    for i = #me.active, 1, -1 do
+        local a = me.active[i]
         -- Eine laufende Anordnung hält die Krankheit fest, sonst verpufft die Belohnung
-        if a.till <= now and not (db.order and db.order.id == a.id) then
-            table.remove(db.active, i)
+        if a.till <= now and not (me.order and me.order.id == a.id) then
+            table.remove(me.active, i)
             -- Zählt ab dem Krankheitsende, auch wenn man da nicht im Spiel war
-            db.immune[a.id] = a.till + IMMUNE
+            me.immune[a.id] = a.till + IMMUNE
             ns.Chat(L.CHAT_CURED:format(ns.Colored(Diseases[a.id])))
             changed = true
         end
@@ -265,10 +268,10 @@ end
 -- Würfelt, ob eine Kreatur ansteckt
 local function creatureCatch(c, chance)
     local now = time()
-    if not db.options.infectable or (db.creatureFree or 0) > now or ns.random() >= chance then return false end
+    if not db.options.infectable or (me.creatureFree or 0) > now or ns.random() >= chance then return false end
     local id = ns.Pick(c)
     if not id or not ns.Jumps(id) then return false end
-    db.creatureFree = now + CREATURE_PAUSE
+    me.creatureFree = now + CREATURE_PAUSE
     return ns.Catch(id, "npc", c.name)
 end
 
@@ -287,7 +290,7 @@ local touchAt = -TOUCH_PAUSE
 function ns.Touch(unit)
     local c = creature(unit)
     if not c then return end
-    local rest = (db.creatureFree or 0) - time()
+    local rest = (me.creatureFree or 0) - time()
     if db.options.infectable and rest > 0 then return ns.Chat(L.NPC_REST:format(math.ceil(rest / 60))) end
     if GetTime() - touchAt < TOUCH_PAUSE then return end
     touchAt = GetTime()
@@ -305,11 +308,11 @@ end
 
 -- Wer Spieler anniest, kann sich deren Volksseuche holen, auch wenn sie das Addon nicht haben
 function ns.TouchPlayer(unit, name)
-    if not db.options.infectable or (db.creatureFree or 0) > time() or GetTime() - touchAt < TOUCH_PAUSE then return false end
+    if not db.options.infectable or (me.creatureFree or 0) > time() or GetTime() - touchAt < TOUCH_PAUSE then return false end
     touchAt = GetTime()
     local id = raceDisease(unit)
     if not id or ns.random() >= TOUCH_CHANCE or ns.CanCatch(id) ~= "ok" or not ns.Jumps(id) then return false end
-    db.creatureFree = time() + CREATURE_PAUSE
+    me.creatureFree = time() + CREATURE_PAUSE
     return ns.Catch(id, "npc", name)
 end
 
@@ -358,18 +361,26 @@ SlashCmdList.AZEROTHSEUCHESNEEZE = function() ns.Net.Sneeze() end
 local function prepare()
     AzerothSeucheDB = AzerothSeucheDB or {}
     db = AzerothSeucheDB
-    db.records, db.active, db.immune = db.records or {}, db.active or {}, db.immune or {}
+    db.records = db.records or {}
+    AzerothSeucheCharDB = AzerothSeucheCharDB or {}
+    me = AzerothSeucheCharDB
+    -- Bis 0.7.5 waren alle Charaktere gemeinsam krank. Den alten Zustand übernimmt der erste, der sich einloggt.
+    for _, k in ipairs({ "active", "immune", "order", "lastOrder", "selected", "creatureFree", "rides" }) do
+        if me[k] == nil then me[k] = db[k] end
+        db[k] = nil
+    end
+    me.active, me.immune = me.active or {}, me.immune or {}
     db.given = db.given or 0
     db.options = db.options or {}
     for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false }) do
         if db.options[k] == nil then db.options[k] = v end
     end
     -- Gespeichertes, das diese Version nicht kennt, würde später Fehler auslösen
-    for i = #db.active, 1, -1 do
-        if not Diseases[db.active[i].id] then table.remove(db.active, i) end
+    for i = #me.active, 1, -1 do
+        if not Diseases[me.active[i].id] then table.remove(me.active, i) end
     end
-    local o = db.order
-    if o and not (ns.Doctor.Orders[o.kind] and Diseases[o.id]) then db.order = nil end
+    local o = me.order
+    if o and not (ns.Doctor.Orders[o.kind] and Diseases[o.id]) then me.order = nil end
 end
 
 local frame = CreateFrame("Frame")
