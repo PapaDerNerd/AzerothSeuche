@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.8.8"
+ns.VERSION = "0.9.2"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -142,11 +142,12 @@ function ns.Catch(id, kind, who, link)
         -- Die älteste muss weichen, aber nicht die, die der Arzt gerade behandelt
         local out = me.order and me.active[1].id == me.order.id and 2 or 1
         me.immune[me.active[out].id] = now + IMMUNE
-        table.remove(me.active, out)
+        ns.Map.Cured(table.remove(me.active, out))
     end
     link = link or 1
     me.active[#me.active + 1] = { id = id, till = now + d.minutes * 60, link = link, from = now, pet = kind == "pet" or nil }
     me.selected = id
+    ns.Map.Caught(me.active[#me.active])
 
     local r, isNew = db.records[id], false
     if r then
@@ -178,7 +179,7 @@ end
 function ns.EndDisease(id)
     local i = find(id)
     if not i then return false end
-    table.remove(me.active, i)
+    ns.Map.Cured(table.remove(me.active, i))
     me.immune[id] = time() + IMMUNE
     ns.Effects.Update()
     ns.Changed()
@@ -206,7 +207,7 @@ function ns.Tick()
         local a = me.active[i]
         -- Eine laufende Anordnung hält die Krankheit fest, sonst verpufft die Belohnung
         if a.till <= now and not (me.order and me.order.id == a.id) then
-            table.remove(me.active, i)
+            ns.Map.Cured(table.remove(me.active, i))
             -- Zählt ab dem Krankheitsende, auch wenn man da nicht im Spiel war
             me.immune[a.id] = a.till + IMMUNE
             ns.Chat(L.CHAT_CURED:format(ns.Colored(Diseases[a.id])) .. (a.id == ns.MUTATION and " " .. L.CURED_2005 or ""))
@@ -379,6 +380,7 @@ SlashCmdList.AZEROTHSEUCHE = function(msg)
         local s = ns.Net.stats
         ns.Chat(L.STATUS:format(ns.VERSION, s.sent, s.replies, s.got, tostring(s.code), s.secret))
         ns.Chat(L.STATUS_SEARCH:format(s.asked, s.found, tostring(s.askCode), s.hover, s.blind, s.side, s.again))
+        ns.Chat(ns.Map.Status())
         local h = ns.Doctor.heals
         ns.Chat(L.STATUS_HEAL:format(h.seen, h.own, h.cured))
         local zone, map = ns.ZoneDisease()
@@ -392,6 +394,7 @@ SlashCmdList.AZEROTHSEUCHE = function(msg)
     elseif msg == "schein" or msg == "note" then ns.UI.OpenNews()
     elseif msg == "forschung" or msg == "research" then ns.UI.ToggleLab()
     elseif msg == "suche" or msg == "search" then ns.Net.Search()
+    elseif msg == "karte" or msg == "map" then ns.Map.ToggleShow()
     elseif msg == "minimap" then
         db.options.minimap = not db.options.minimap
         ns.UI.UpdateMinimap()
@@ -420,7 +423,7 @@ local function prepare()
     me.active, me.immune = me.active or {}, me.immune or {}
     db.given = db.given or 0
     db.options = db.options or {}
-    for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false, news = true, minimap = true, minimapAngle = 200 }) do
+    for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false, news = true, minimap = true, mapShow = true, mapShare = true, minimapAngle = 200 }) do
         if db.options[k] == nil then db.options[k] = v end
     end
     -- Gespeichertes, das diese Version nicht kennt, würde später Fehler auslösen
@@ -442,6 +445,7 @@ frame:SetScript("OnEvent", function(self, event, name)
     elseif event == "PLAYER_LOGIN" then
         ns.UI.Create()
         ns.Net.Start()
+        ns.Map.Start()
         ns.Doctor.Start()
         ns.Lab.Start()
         -- Wer das Addon gerade erst hat, braucht keine Neuigkeiten
@@ -453,7 +457,7 @@ frame:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         self:RegisterEvent("PLAYER_TARGET_CHANGED")
         self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-        C_Timer.NewTicker(1, function() watchFoe() ns.Tick() watchPet() watchCity() end)
+        C_Timer.NewTicker(1, function() watchFoe() ns.Tick() ns.Map.Tick() watchPet() watchCity() end)
         ns.Chat(L.READY)
         C_Timer.After(5, function()
             ns.Effects.Update()

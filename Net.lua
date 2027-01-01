@@ -1,5 +1,6 @@
 -- Azeroth-Seuche: Anniesen und Antworten
 -- Alles läuft als unsichtbare Addon-Nachricht per Flüstern an genau einen Spieler.
+-- Ausnahme ist die Seuchenkarte (G und H), siehe Map.lua.
 --   S^Version^Krankheit^Kettenglied^Kennung   ich niese dich an
 --   A^Ergebnis^Kennung                        1 angesteckt, 2 hat es schon, 3 immun, 4 will nicht, 5 abgewehrt
 --   Q^Kennung                                 hast du das Addon auch? (Flüstern, Gruppe oder Gilde)
@@ -28,6 +29,8 @@ local function post(msg, channel, target)
     if not ok then return "error" end
     return Safe(code)
 end
+
+Net.Post = post
 
 local function send(msg, target)
     local code = post(msg, "WHISPER", target)
@@ -158,7 +161,7 @@ end
 
 local function onHere(sender, nonce)
     local a = asks[nonce or ""]
-    if a then remember(a.name or Net.ShowName(sender)) end
+    if a and (not a.name or key(a.name) == key(Net.ShowName(sender))) then remember(a.name or Net.ShowName(sender)) end
 end
 
 ------------------------------------------------------------------ Anniesen
@@ -243,10 +246,11 @@ local function onSneeze(sender, id, link, nonce)
 end
 
 local ANSWERS = { L.CHAT_HIT, L.CHAT_HAS, L.CHAT_IMMUNE, L.CHAT_OFF, L.CHAT_RESIST }
-local function onAnswer(result, nonce)
+-- Zählt nur, wenn die Antwort wirklich vom Angeniesten kommt
+local function onAnswer(sender, result, nonce)
     local p = pending[nonce or ""]
     local text = ANSWERS[tonumber(result) or 0]
-    if not p or not text then return end
+    if not p or not text or key(p.name) ~= key(Net.ShowName(sender)) then return end
     pending[nonce] = nil
     stats.replies = stats.replies + 1
     remember(p.name)
@@ -270,12 +274,16 @@ function Net.Receive(prefix, msg, dist, sender)
         stats.secret = stats.secret + 1
         return
     end
-    local kind, a, b, c, d = strsplit("^", msg)
+    local kind, a, b, c, d, e = strsplit("^", msg)
+    if kind == "G" or kind == "H" then
+        if dist == "CHANNEL" then ns.Map.Receive(kind, a, b, c, d, e) end
+        return
+    end
     if kind == "Q" then return onQuestion(sender, a, dist == "WHISPER") end
     if dist ~= "WHISPER" then return end
     if kind == "I" then return onHere(sender, a) end
     stats.got = stats.got + 1
-    if kind == "S" then onSneeze(sender, b, c, d) elseif kind == "A" then onAnswer(a, b) end
+    if kind == "S" then onSneeze(sender, b, c, d) elseif kind == "A" then onAnswer(sender, a, b) end
 end
 
 function Net.Start()

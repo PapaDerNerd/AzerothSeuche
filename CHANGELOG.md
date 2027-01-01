@@ -1,5 +1,17 @@
 # Azeroth-Seuche
 
+## 0.9.2
+- Eine Ansteckung zählt nur noch, wenn die Antwort wirklich von dem Spieler kommt, den du angeniest hast
+
+## 0.9.1
+- Die Keime auf der Seuchenkarte sind größer und haben einen dunklen Rand, damit man sie auf jedem Untergrund gut sieht
+
+## 0.9.0
+- Neu: Seuchenkarte. Auf der Weltkarte zeigt ein Keim, wo sich jemand angesteckt hat und womit, auch bei anderen mit dem Addon
+- Kein Name, kein Charakter, keine Uhrzeit. Der Ort wird gerundet, der Keim bewegt sich nicht mit und verschwindet nach der Heilung
+- Keim-Knopf unten links auf der Karte: Linksklick blendet die Keime aus, Rechtsklick schaltet das Teilen ab. Auch mit /seuche karte
+- /seuche status zeigt eine Zeile zur Karte
+
 ## 0.8.8
 - /seuche status zeigt genauer, was bei der Suche nach Mitspielern passiert
 

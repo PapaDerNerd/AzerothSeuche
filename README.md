@@ -22,6 +22,7 @@ Somewhere in Azeroth you will catch the Sewer Rat Sniffles, Kodo Burps or a bad 
 - **From isolated case to pandemic:** the addon counts the chain of infections. 250 in a row trigger the pandemic alarm
 - **Screen effects and sounds:** slime, sandstorm, frost, fog, darkness and more, each with its own silly shouts
 - **Doctor Botchit** hands out strange orders. Follow them to get well faster and earn a stamp
+- **Plague map:** germs on your world map show where someone got infected and with what, never who it was. Cured germs disappear
 - **Research tasks:** sneeze for science, climb from test subject to Doctor Botchit's successor. Works without other players who have the addon
 - **Healing helps:** a heal from another player can cure you
 - **Streamer plagues** that only the streamer can start and that viewers spread
@@ -51,6 +52,7 @@ I will contact you briefly through your channel to make sure the request is real
 - `/achoo`: sneeze on your target (handy for macros)
 - `/plague doctor`: see the doctor
 - `/plague research`: show your research task
+- `/plague map`: hide or show the germs on the world map
 - `/plague search`: find others with the addon in your group and guild
 - `/plague button`: hide or show the sneeze button
 - `/plague legend` and `/plague pandemic`: preview the big moments
@@ -65,6 +67,7 @@ I will contact you briefly through your channel to make sure the request is real
 - All effects pause during combat. You can tone them down or switch them off, along with the sounds and catching diseases.
 - The swaying camera for tipsy and dizzy diseases is off by default. Leave it off if you get motion sick.
 - Other addon users only receive numbers such as the disease and the chain length, never any text.
+- **Plague map and privacy:** when you get infected, the addon shares the disease and the rounded place through a hidden channel. The game technically attaches the sender to every addon message, but the addon neither shows nor stores it. Right-click the germ on the world map to turn sharing off.
 
 Found a bug or have an idea? Open an issue at https://github.com/PapaDerNerd/AzerothSeuche/issues. Comments are welcome too.
 
@@ -98,6 +101,7 @@ Irgendwo in Azeroth erwischt dich der Kanalratten-Schnupfen, der Kodo-Rülpser o
 - **Vom Einzelfall zur Pandemie:** Das Addon zählt die Ansteckungskette mit. 250 in Folge lösen den Pandemie-Alarm aus
 - **Bildschirmeffekte und Geräusche:** Schleim, Sandsturm, Frost, Nebel, Dunkelheit und mehr, dazu alberne Sprüche
 - **Doktor Murksel** verteilt seltsame Anordnungen. Wer sie befolgt, wird schneller gesund und bekommt einen Stempel
+- **Seuchenkarte:** Keime auf der Weltkarte zeigen, wo sich jemand angesteckt hat und womit, aber nie, wer es war. Nach der Heilung verschwinden sie
 - **Forschungsaufträge:** Niesen für die Wissenschaft, vom Versuchskaninchen bis zu Doktor Murksels Nachfolger. Geht auch ohne andere Spieler mit dem Addon
 - **Heilung hilft:** Ein Heilzauber von einem anderen Spieler kann dich kurieren
 - **Streamer-Seuchen**, die nur der Streamer auslösen kann und die seine Zuschauer verbreiten
@@ -127,6 +131,7 @@ Ich melde mich kurz über deinen Kanal, um sicherzugehen, dass die Anfrage wirkl
 - `/anniesen`: dein Ziel anniesen (praktisch für Makros)
 - `/seuche arzt`: zum Arzt gehen
 - `/seuche forschung`: deinen Forschungsauftrag zeigen
+- `/seuche karte`: Keime auf der Weltkarte aus- oder einblenden
 - `/seuche suche`: andere mit dem Addon in Gruppe und Gilde finden
 - `/seuche knopf`: Nies-Knopf aus- oder einblenden
 - `/seuche legende` und `/seuche pandemie`: die großen Auftritte vorführen
@@ -141,6 +146,7 @@ Ich melde mich kurz über deinen Kanal, um sicherzugehen, dass die Anfrage wirkl
 - Im Kampf machen alle Effekte Pause. Du kannst sie abschwächen oder ausschalten, ebenso die Töne und die Ansteckung.
 - Die schwankende Kamera bei Schwips und Schwindel ist ab Werk aus. Lass sie aus, wenn dir davon übel wird.
 - An andere Addon-Nutzer gehen nur Zahlen wie Krankheit und Kettenlänge, niemals Text.
+- **Seuchenkarte und Datenschutz:** Steckst du dich an, teilt das Addon Krankheit und gerundeten Ort über einen unsichtbaren Kanal. Das Spiel hängt technisch an jede Addon-Nachricht den Absender an, das Addon zeigt und speichert ihn aber nicht. Mit Rechtsklick auf den Keim in der Weltkarte schaltest du das Teilen ab.
 
 Fehler gefunden oder eine Idee? Melde dich unter https://github.com/PapaDerNerd/AzerothSeuche/issues. Kommentare sind auch willkommen.
 
