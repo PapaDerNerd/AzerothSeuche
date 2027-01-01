@@ -2,6 +2,8 @@
 -- Alles läuft als unsichtbare Addon-Nachricht per Flüstern an genau einen Spieler.
 --   S^Version^Krankheit^Kettenglied^Kennung   ich niese dich an
 --   A^Ergebnis^Kennung                        1 angesteckt, 2 hat es schon, 3 immun, 4 will nicht, 5 abgewehrt
+--   Q^Kennung                                 hast du das Addon auch? (Flüstern, Gruppe, Gilde oder Umkreis)
+--   I^Kennung                                 ja, und ich bin ansteckbar (immer per Flüstern zurück)
 -- Es wird nie Text von anderen übernommen, nur Zahlen. Der Name kommt vom Server.
 local _, ns = ...
 local L, Diseases, Safe, Read = ns.L, ns.Diseases, ns.Safe, ns.Read
@@ -9,7 +11,7 @@ local PREFIX = "AzSeuche1"
 local SNEEZE_PAUSE, ANSWER_WAIT = 6, 5
 local MAX_LINK = 9999
 
-local Net = { stats = { sent = 0, replies = 0, got = 0, secret = 0 } }
+local Net = { stats = { sent = 0, replies = 0, got = 0, secret = 0, asked = 0, found = 0 } }
 ns.Net = Net
 local stats, pending, lastFrom, lastSneeze = Net.stats, {}, {}, -SNEEZE_PAUSE
 
@@ -19,13 +21,107 @@ function Net.ShowName(sender)
     return (person:gsub("[|%c]", ""))
 end
 
+local function post(msg, channel, target)
+    local ok, code = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, channel, target)
+    if not ok then return "error" end
+    return Safe(code)
+end
+
 local function send(msg, target)
-    local ok, code = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "WHISPER", target)
-    code = ok and Safe(code) or not ok and "error" or nil
+    local code = post(msg, "WHISPER", target)
     stats.code = code
     return code == nil or code == 0 or code == true, code
 end
 
+------------------------------------------------------------------ Wer hat das Addon auch?
+local LOOK_WAIT, LOOK_GAP = 0.7, 2      -- kurz stehen bleiben auf dem Ziel, Abstand zwischen zwei Fragen
+local ASK_AGAIN, KNOWN_FOR = 600, 1800  -- wer nicht antwortet, wird so lange in Ruhe gelassen
+local SEARCH_PAUSE, SEARCH_WAIT = 30, 5
+local known, askedAt, asks = {}, {}, {}
+local lastAsk, lastSearch, looked = -LOOK_GAP, -SEARCH_PAUSE, 0
+
+-- Der Server schreibt Namen anders als das Spiel, darum zählen nur die Buchstaben
+local function key(name) return (name:gsub("[%s%p%c]+", "")) end
+
+local function remember(name)
+    if not known[key(name)] then stats.found = stats.found + 1 end
+    known[key(name)] = GetTime()
+    ns.UI.UpdateButton()
+end
+
+function Net.HasAddon(name)
+    local t = name and known[key(name)]
+    return t ~= nil and GetTime() - t < KNOWN_FOR
+end
+
+local function ask(entry)
+    local nonce = tostring(ns.random(100000, 999999))
+    asks[nonce] = entry
+    stats.asked = stats.asked + 1
+    C_Timer.After(SEARCH_WAIT, function() asks[nonce] = nil end)
+    return "Q^" .. nonce
+end
+
+-- Nur Spieler der eigenen Seite: Bei der Gegenseite käme sonst bei jedem Anvisieren eine Fehlermeldung vom Server
+function Net.Look()
+    ns.UI.UpdateButton()
+    looked = looked + 1
+    local mine = looked
+    C_Timer.After(LOOK_WAIT, function()
+        if mine ~= looked or InCombatLockdown() then return end
+        if Read(UnitExists, "target") ~= true or Read(UnitIsPlayer, "target") ~= true or Read(UnitIsUnit, "target", "player") then return end
+        local side = Read(UnitFactionGroup, "target")
+        if side == nil or side ~= Read(UnitFactionGroup, "player") then return end
+        local name, now = ns.UnitFull("target"), GetTime()
+        if not name or Net.HasAddon(name) or now - lastAsk < LOOK_GAP then return end
+        if askedAt[key(name)] and now - askedAt[key(name)] < ASK_AGAIN then return end
+        lastAsk, askedAt[key(name)] = now, now
+        post(ask({ name = name }), "WHISPER", name)
+    end)
+end
+
+function Net.Search()
+    local wait = SEARCH_PAUSE - (GetTime() - lastSearch)
+    if wait > 0 then return ns.Chat(L.WAIT:format(math.ceil(wait))) end
+    lastSearch = GetTime()
+    local names, seen = {}, {}
+    local msg = ask({ names = names, seen = seen })
+    if Read(IsInRaid) then post(msg, "RAID") elseif Read(IsInGroup) then post(msg, "PARTY") end
+    if Read(IsInGuild) then post(msg, "GUILD") end
+    stats.yell = post(msg, "YELL")
+    ns.Chat(L.SEARCHING)
+    C_Timer.After(SEARCH_WAIT, function()
+        table.sort(names)
+        ns.Chat(#names > 0 and L.FOUND:format(#names, table.concat(names, ", ")) or L.FOUND_NONE)
+    end)
+end
+
+-- Antwortet nur, wer ansteckbar ist, und jedem höchstens alle paar Sekunden.
+-- Fragt jemand eine ganze Gruppe, kommen die Antworten über zwei Sekunden verteilt.
+local answered = {}
+local function onQuestion(sender, nonce, whisper)
+    if not nonce or not nonce:match("^%d%d%d%d%d%d$") or not ns.Options().infectable then return end
+    local me, now = ns.UnitFull("player"), GetTime()
+    if me and key(Net.ShowName(sender)) == key(me) then return end
+    for who, t in pairs(answered) do if now - t > 60 then answered[who] = nil end end
+    if answered[sender] and now - answered[sender] < 5 then return end
+    answered[sender] = now
+    if whisper then return post("I^" .. nonce, "WHISPER", sender) end
+    C_Timer.After(math.random() * 2, function() post("I^" .. nonce, "WHISPER", sender) end)
+end
+
+local function onHere(sender, nonce)
+    local a = asks[nonce or ""]
+    if not a then return end
+    local name = Net.ShowName(sender)
+    remember(a.name or name)
+    if a.names and not a.seen[sender] then
+        a.seen[sender] = true
+        a.names[#a.names + 1] = name
+    end
+end
+
+------------------------------------------------------------------ Anniesen
 function Net.Sneeze()
     if Read(UnitExists, "target") ~= true then return ns.Chat(L.NO_TARGET) end
     if Read(UnitIsUnit, "target", "player") then return ns.Chat(L.NOT_SELF) end
@@ -42,6 +138,7 @@ function Net.Sneeze()
     ns.Emote("SNEEZE")
     ns.Effects.Sound("achoo")
     if not isPlayer then return ns.Touch("target") end
+    ns.Lab.Player("target")
     local caught = ns.TouchPlayer("target", name)
     if not a then
         if not caught then ns.Chat(L.HEALTHY) end
@@ -78,6 +175,7 @@ local function onSneeze(sender, id, link, nonce)
     if lastFrom[sender] and now - lastFrom[sender] < SNEEZE_PAUSE - 2 then return end
     for who, t in pairs(lastFrom) do if now - t > 60 then lastFrom[who] = nil end end
     lastFrom[sender] = now
+    remember(Net.ShowName(sender))
 
     local result = 4
     if ns.Options().infectable and ns.Streamer.Allowed(id, link, Net.ShowName(sender)) then
@@ -111,6 +209,7 @@ local function onAnswer(result, nonce)
     if not p or not text then return end
     pending[nonce] = nil
     stats.replies = stats.replies + 1
+    remember(p.name)
     ns.Chat(text:format(p.name, ns.Colored(Diseases[p.id])))
     if tonumber(result) == 1 then
         ns.CountGiven(p.id)
@@ -131,9 +230,11 @@ function Net.Receive(prefix, msg, dist, sender)
         stats.secret = stats.secret + 1
         return
     end
-    if dist ~= "WHISPER" then return end
-    stats.got = stats.got + 1
     local kind, a, b, c, d = strsplit("^", msg)
+    if kind == "Q" then return onQuestion(sender, a, dist == "WHISPER") end
+    if dist ~= "WHISPER" then return end
+    if kind == "I" then return onHere(sender, a) end
+    stats.got = stats.got + 1
     if kind == "S" then onSneeze(sender, b, c, d) elseif kind == "A" then onAnswer(a, b) end
 end
 

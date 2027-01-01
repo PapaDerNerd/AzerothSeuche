@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.7.9"
+ns.VERSION = "0.8.6"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -165,6 +165,7 @@ function ns.Catch(id, kind, who, link)
     ns.Effects.Fresh(d)
     ns.Effects.Update()
     ns.Doctor.Expect()
+    ns.Lab.Caught(kind, d.name)
     ns.Changed()
 
     if #me.active >= 2 and id ~= ns.MUTATION and ns.random() < MUTATION_CHANCE then
@@ -258,7 +259,7 @@ local function creature(unit)
     if Read(UnitPlayerControlled, unit) then return end
     local name = Read(UnitName, unit)
     local typeName, typeID = Read(UnitCreatureType, unit)
-    return { name = name, kind = typeID or TYPE_BY_NAME[typeName or ""] or 0,
+    return { name = name, label = typeName, guid = Read(UnitGUID, unit), kind = typeID or TYPE_BY_NAME[typeName or ""] or 0,
         murloc = type(name) == "string" and name:lower():find("murloc", 1, true) ~= nil }
 end
 
@@ -326,6 +327,7 @@ local touchAt = -TOUCH_PAUSE
 function ns.Touch(unit)
     local c = creature(unit)
     if not c then return end
+    ns.Lab.Creature(c)
     -- 2005 trugen Wachen und Händler die Seuche weiter, ohne selbst krank zu werden
     local a = ns.Selected()
     if a and a.id == ns.MUTATION then return ns.Chat(L.NPC_CARRIER:format(c.name or L.NPC)) end
@@ -376,6 +378,7 @@ SlashCmdList.AZEROTHSEUCHE = function(msg)
     if msg == "status" then
         local s = ns.Net.stats
         ns.Chat(L.STATUS:format(ns.VERSION, s.sent, s.replies, s.got, tostring(s.code), s.secret))
+        ns.Chat(L.STATUS_SEARCH:format(s.asked, s.found, tostring(s.yell)))
         local h = ns.Doctor.heals
         ns.Chat(L.STATUS_HEAL:format(h.seen, h.own, h.cured))
         local zone, map = ns.ZoneDisease()
@@ -386,6 +389,12 @@ SlashCmdList.AZEROTHSEUCHE = function(msg)
     elseif msg == "pandemie" or msg == "pandemic" then ns.UI.PandemicDemo()
     elseif msg == "legende" or msg == "legend" then ns.Streamer.Demo()
     elseif msg == "arzt" or msg == "doctor" then ns.Doctor.Visit()
+    elseif msg == "schein" or msg == "note" then ns.UI.OpenNews()
+    elseif msg == "forschung" or msg == "research" then ns.UI.ToggleLab()
+    elseif msg == "suche" or msg == "search" then ns.Net.Search()
+    elseif msg == "minimap" then
+        db.options.minimap = not db.options.minimap
+        ns.UI.UpdateMinimap()
     elseif msg == "knopf" or msg == "button" then
         db.options.button = not db.options.button
         ns.UI.UpdateButton()
@@ -411,7 +420,7 @@ local function prepare()
     me.active, me.immune = me.active or {}, me.immune or {}
     db.given = db.given or 0
     db.options = db.options or {}
-    for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false }) do
+    for k, v in pairs({ effects = 2, sound = true, infectable = true, button = true, attacks = 1, camera = false, news = true, minimap = true, minimapAngle = 200 }) do
         if db.options[k] == nil then db.options[k] = v end
     end
     -- Gespeichertes, das diese Version nicht kennt, würde später Fehler auslösen
@@ -434,6 +443,10 @@ frame:SetScript("OnEvent", function(self, event, name)
         ns.UI.Create()
         ns.Net.Start()
         ns.Doctor.Start()
+        ns.Lab.Start()
+        -- Wer das Addon gerade erst hat, braucht keine Neuigkeiten
+        if not db.started then db.newsSeen = ns.VERSION end
+        C_Timer.After(4, ns.UI.ShowNews)
         ns.Senses.Start()
         self:RegisterEvent("CHAT_MSG_SYSTEM")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -453,7 +466,7 @@ frame:SetScript("OnEvent", function(self, event, name)
         onSystem(name)
     else
         if event == "PLAYER_REGEN_ENABLED" then fightOver() else watchFoe() end
-        if event == "PLAYER_TARGET_CHANGED" then ns.Streamer.Look() end
+        if event == "PLAYER_TARGET_CHANGED" then ns.Streamer.Look() ns.Net.Look() end
         if event ~= "PLAYER_TARGET_CHANGED" then ns.Effects.Update() end
     end
 end)

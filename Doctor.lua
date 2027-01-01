@@ -134,6 +134,7 @@ local function success(order)
     ns.DB().stamps = (ns.DB().stamps or 0) + 1
     ns.Effects.Sound("coin")
     finish(L.DOC_GOOD, L.DOC_GOOD_TEXT, { 0.3, 0.9, 0.35 })
+    ns.Lab.Stamped()
 end
 
 local function strike(order)

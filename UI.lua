@@ -1,6 +1,6 @@
 -- Azeroth-Seuche: Nies-Knopf, Fundkarte und Impfpass
 local _, ns = ...
-local L, Diseases = ns.L, ns.Diseases
+local L, Diseases, Read = ns.L, ns.Diseases, ns.Read
 local MEDIA = "Interface\\AddOns\\AzerothSeuche\\Media\\"
 local UI = {}
 ns.UI = UI
@@ -70,6 +70,8 @@ local button
 local function buttonTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine(L.SNEEZE, 1, 0.82, 0)
+    local target = ns.UnitFull("target")
+    if button.match:IsShown() and target then GameTooltip:AddLine(L.HAS_ADDON:format(target), 0.4, 1, 0.3) end
     local selected = ns.Selected()
     if not selected then GameTooltip:AddLine(L.BTN_HEALTHY, 1, 1, 1) end
     for _, a in ipairs(ns.Active()) do
@@ -95,6 +97,12 @@ local function createButton()
     button.label:SetPoint("TOP", button, "BOTTOM", 0, -2)
     button.time = text(button, 13, { 1, 1, 1 }, "OUTLINE")
     button.time:SetPoint("BOTTOMRIGHT", -3, 4)
+    -- Leuchtet auf, wenn das Ziel das Addon auch hat
+    button.match = button:CreateTexture(nil, "OVERLAY", nil, 7)
+    button.match:SetSize(20, 20)
+    button.match:SetPoint("CENTER", button, "TOPRIGHT", -2, -2)
+    button.match:SetTexture(MEDIA .. "icon")
+    button.match:Hide()
     button:SetScript("OnClick", function(self, mouse)
         if IsShiftKeyDown() then UI.Toggle()
         elseif mouse == "RightButton" then ns.CycleSelected() buttonTooltip(self)
@@ -107,6 +115,7 @@ end
 function UI.UpdateButton()
     if not button then return end
     button:SetShown(ns.Options().button)
+    button.match:SetShown(Read(UnitIsPlayer, "target") == true and ns.Net.HasAddon(ns.UnitFull("target")))
     local a = ns.Selected()
     local c = a and ns.RARITY_COLORS[Diseases[a.id].rarity] or { 0.3, 0.3, 0.3 }
     button.border:SetColorTexture(c[1], c[2], c[3])
@@ -114,6 +123,76 @@ function UI.UpdateButton()
     button.icon:SetDesaturated(not a)
     button.label:SetText(L.SNEEZE)
     button.time:SetText(a and minutesLeft(a) or "")
+end
+
+------------------------------------------------------------------ Knopf an der Minikarte
+local mini
+function UI.UpdateMinimap()
+    if not mini then return end
+    local o = ns.Options()
+    local angle, radius = math.rad(o.minimapAngle), Minimap:GetWidth() / 2 + 6
+    mini:ClearAllPoints()
+    mini:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+    mini:SetShown(o.minimap)
+end
+
+-- Beim Ziehen folgt der Knopf dem Mauszeiger rund um die Karte
+local function dragMini()
+    local x, y = GetCursorPosition()
+    local scale, mx, my = Minimap:GetEffectiveScale(), Minimap:GetCenter()
+    ns.Options().minimapAngle = math.deg((math.atan2 or math.atan)(y / scale - my, x / scale - mx))
+    UI.UpdateMinimap()
+end
+
+local function miniTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine(L.TITLE, 1, 0.82, 0)
+    if #ns.Active() == 0 then GameTooltip:AddLine(L.BTN_HEALTHY, 1, 1, 1) end
+    for _, a in ipairs(ns.Active()) do
+        GameTooltip:AddDoubleLine(ns.Colored(Diseases[a.id]), L.MINUTES:format(minutesLeft(a)), 1, 1, 1, 0.8, 0.8, 0.8)
+    end
+    local task = ns.Lab.Current()
+    if task then
+        GameTooltip:AddDoubleLine(L.LAB_TASKS[task.key][1], #task.names .. " / " .. ns.Lab.Tasks[task.key].goal, 1, 1, 1, 0.8, 0.8, 0.8)
+    end
+    GameTooltip:AddLine(" ")
+    for _, line in ipairs(L.MINI) do GameTooltip:AddLine(line, 0.7, 0.7, 0.7) end
+    GameTooltip:Show()
+end
+
+local function createMini()
+    if not Minimap then return end
+    mini = CreateFrame("Button", "AzerothSeucheMinimapButton", Minimap)
+    mini:SetSize(32, 32)
+    mini:SetFrameStrata("MEDIUM")
+    mini:SetFrameLevel(8)
+    mini:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    mini:RegisterForDrag("LeftButton")
+    local face = mini:CreateTexture(nil, "ARTWORK")
+    face:SetSize(21, 21)
+    face:SetPoint("CENTER", 0, 1)
+    face:SetTexture(MEDIA .. "icon")
+    face:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+    local ring = mini:CreateTexture(nil, "OVERLAY")
+    ring:SetSize(54, 54)
+    ring:SetPoint("TOPLEFT")
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    mini:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+    mini:SetScript("OnClick", function(_, mouse)
+        GameTooltip:Hide()
+        if mouse == "RightButton" then
+            if IsShiftKeyDown() then UI.OpenNews() else UI.ToggleLab() end
+        elseif IsShiftKeyDown() then ns.Doctor.Visit()
+        else UI.Toggle() end
+    end)
+    mini:SetScript("OnDragStart", function(self)
+        GameTooltip:Hide()
+        self:SetScript("OnUpdate", dragMini)
+    end)
+    mini:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    mini:SetScript("OnEnter", miniTooltip)
+    mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    UI.UpdateMinimap()
 end
 
 ------------------------------------------------------------------ Fundkarte
@@ -449,6 +528,76 @@ local function showLink()
     link.box:HighlightText()
 end
 
+------------------------------------------------------------------ Forschung
+local lab
+local LAB_BAR = 292
+local function createLab()
+    lab = CreateFrame("Frame", "AzerothSeucheLab", UIParent)
+    lab:SetSize(324, 160)
+    lab:SetPoint("CENTER", 0, 60)
+    lab:SetFrameStrata("HIGH")
+    lab:SetToplevel(true)
+    lab:EnableMouse(true)
+    savePosition(lab, "labPos")
+    fill(lab, "BACKGROUND", 0.3, 0.19, 0.1):SetAllPoints()
+    local paper = fill(lab, "BORDER", 0.95, 0.92, 0.84)
+    paper:SetPoint("TOPLEFT", 4, -4)
+    paper:SetPoint("BOTTOMRIGHT", -4, 4)
+    local title = text(lab, 15, INK)
+    title:SetPoint("TOPLEFT", 16, -13)
+    title:SetText(L.LAB)
+    lab.rank = text(lab, 12, GREY)
+    lab.rank:SetPoint("TOPLEFT", 16, -32)
+    lab.task = text(lab, 14, INK)
+    lab.task:SetPoint("TOPLEFT", 16, -52)
+    lab.text = text(lab, 13, INK)
+    lab.text:SetPoint("TOPLEFT", 16, -70)
+    lab.text:SetWidth(LAB_BAR)
+    lab.text:SetSpacing(1)
+    local back = fill(lab, "ARTWORK", 0.8, 0.74, 0.64)
+    back:SetPoint("TOPLEFT", 16, -104)
+    back:SetSize(LAB_BAR, 14)
+    lab.bar = fill(lab, "OVERLAY", 0.5, 0.75, 0.3)
+    lab.bar:SetPoint("TOPLEFT", 16, -104)
+    lab.bar:SetHeight(14)
+    lab.count = text(lab, 12, INK)
+    lab.count:SetPoint("TOP", lab, "TOPLEFT", 16 + LAB_BAR / 2, -105)
+    lab.names = text(lab, 12, GREY)
+    lab.names:SetPoint("TOPLEFT", 16, -129)
+    lab.names:SetWidth(LAB_BAR - 118)
+    lab.names:SetWordWrap(false)
+    lab.swap = paperButton(lab, 110, ns.Lab.Swap)
+    lab.swap:SetPoint("BOTTOMRIGHT", -16, 12)
+    lab.swap.text:SetText(L.LAB_SWAP)
+    local close = CreateFrame("Button", nil, lab, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -2, -2)
+    close:SetScript("OnClick", function() UI.ToggleLab() end)
+    lab:SetShown(ns.Options().lab == true)
+end
+
+local function refreshLab()
+    local task = ns.Lab.Current()
+    if not lab or not task then return end
+    local goal, have = ns.Lab.Tasks[task.key].goal, #task.names
+    if book then book.lab.text:SetText(L.LAB_BUTTON:format(have, goal)) end
+    if not lab:IsShown() then return end
+    local rank, nextAt = ns.Lab.Rank()
+    lab.rank:SetText(nextAt and L.LAB_RANK:format(rank, ns.Lab.Done(), nextAt) or L.LAB_RANK_MAX:format(rank, ns.Lab.Done()))
+    lab.task:SetText(L.LAB_TASKS[task.key][1])
+    lab.text:SetText(L.LAB_TASKS[task.key][2])
+    lab.bar:SetWidth(math.max(1, LAB_BAR * have / goal))
+    lab.count:SetText(have .. " / " .. goal)
+    lab.names:SetText(have > 0 and table.concat(task.names, ", ") or (task.key == "SICK" or task.key == "STAMP") and "" or L.LAB_HOW)
+end
+
+-- Das Fenster darf beim Spielen offen bleiben, darum schließt Escape es nicht
+function UI.ToggleLab()
+    if not lab then return end
+    lab:SetShown(not lab:IsShown())
+    ns.Options().lab = lab:IsShown()
+    refreshLab()
+end
+
 local BOOK_W, BOOK_H = 860, 726
 
 local function createBook()
@@ -478,6 +627,8 @@ local function createBook()
     book.patient:SetPoint("TOPLEFT", 104, -56)
     book.progress = text(book, 18, INK)
     book.progress:SetPoint("TOPRIGHT", -60, -28)
+    book.lab = paperButton(book, 200, function() UI.ToggleLab() end, true)
+    book.lab:SetPoint("TOPRIGHT", -26, -60)
     book.motto = text(book, 14, GREY)
     book.motto:SetPoint("TOPLEFT", 104, -75)
     local close = CreateFrame("Button", nil, book, "UIPanelCloseButton")
@@ -584,6 +735,7 @@ local SPREAD_COLORS = { GREY, { 0.5, 0.38, 0 }, { 0.72, 0.32, 0 }, { 0.7, 0.08, 
 
 function UI.Refresh()
     UI.UpdateButton()
+    refreshLab()
     if not book or not book:IsShown() then return end
     local active = {}
     for _, a in ipairs(ns.Active()) do active[a.id] = a end
@@ -685,11 +837,123 @@ function UI.Toggle()
     UI.Refresh()
 end
 
+------------------------------------------------------------------ Der gelbe Schein: Neuigkeiten nach einem Update
+local note
+local NOTE_W, NOTE_H, FORM = 800, 562, { 0.55, 0.42, 0.05 }
+
+-- Ein Feld wie auf einem Formular: dünner Rahmen, kleine Beschriftung, darunter der Eintrag
+local function field(x, y, w, h, label)
+    local edge = fill(note, "ARTWORK", FORM[1], FORM[2], FORM[3])
+    edge:SetPoint("TOPLEFT", x, y)
+    edge:SetSize(w, h)
+    local inside = fill(note, "OVERLAY", 1, 0.95, 0.62)
+    inside:SetPoint("TOPLEFT", x + 1, y - 1)
+    inside:SetSize(w - 2, h - 2)
+    local small = text(note, 11, FORM)
+    small:SetPoint("TOPLEFT", x + 6, y - 4)
+    small:SetText(label)
+    local value = text(note, 15, INK)
+    value:SetPoint("TOPLEFT", x + 8, y - 19)
+    value:SetWidth(w - 16)
+    return value
+end
+
+local function createNote()
+    note = CreateFrame("Frame", "AzerothSeucheNote", UIParent)
+    note:SetSize(NOTE_W, NOTE_H)
+    note:SetScale(math.min(1, (UIParent:GetHeight() - 20) / NOTE_H))
+    note:SetPoint("CENTER", 0, 20)
+    note:SetFrameStrata("DIALOG")
+    note:SetToplevel(true)
+    note:EnableMouse(true)
+    tinsert(UISpecialFrames, "AzerothSeucheNote")
+    fill(note, "BACKGROUND", FORM[1], FORM[2], FORM[3]):SetAllPoints()
+    local paper = fill(note, "BORDER", 0.99, 0.89, 0.42)
+    paper:SetPoint("TOPLEFT", 3, -3)
+    paper:SetPoint("BOTTOMRIGHT", -3, 3)
+    local title = text(note, 24, INK)
+    title:SetPoint("TOPLEFT", 22, -18)
+    title:SetText(L.NOTE_TITLE)
+    local form = text(note, 13, FORM)
+    form:SetPoint("TOPLEFT", 22, -48)
+    form:SetText(L.NOTE_FORM)
+    local close = CreateFrame("Button", nil, note, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -4, -4)
+    close:SetScript("OnClick", function() note:Hide() end)
+
+    field(22, -72, 374, 42, L.NOTE_INSURANCE[1]):SetText(L.NOTE_INSURANCE[2])
+    note.patient = field(404, -72, 374, 42, L.NOTE_PATIENT)
+    note.version = field(22, -122, 374, 42, L.NOTE_SINCE)
+    field(404, -122, 374, 42, L.NOTE_UNTIL[1]):SetText(L.NOTE_UNTIL[2])
+    -- Kästchen zum Ankreuzen. "Geheilt" bleibt leer.
+    for i, label in ipairs(L.NOTE_BOXES) do
+        local x = 22 + (i - 1) * 191
+        local edge = fill(note, "ARTWORK", FORM[1], FORM[2], FORM[3])
+        edge:SetPoint("TOPLEFT", x, -176)
+        edge:SetSize(16, 16)
+        local inside = fill(note, "OVERLAY", 1, 0.95, 0.62)
+        inside:SetPoint("TOPLEFT", x + 1, -177)
+        inside:SetSize(14, 14)
+        if i ~= 2 then
+            local mark = text(note, 15, INK)
+            mark:SetPoint("TOPLEFT", x + 4, -175)
+            mark:SetText("x")
+        end
+        local caption = text(note, 13, INK)
+        caption:SetPoint("TOPLEFT", x + 22, -177)
+        caption:SetText(label)
+    end
+    field(22, -204, 756, 42, L.NOTE_DIAGNOSIS):SetText(L.NEWS.diagnosis)
+    local findings = field(22, -254, 756, 178, L.NOTE_FINDINGS)
+    findings:SetSpacing(4)
+    findings:SetText("- " .. table.concat(L.NEWS.findings, "\n- "))
+    field(22, -440, 480, 42, L.NOTE_THERAPY):SetText(L.NEWS.therapy)
+    local small = text(note, 11, FORM)
+    small:SetPoint("TOPLEFT", 524, -470)
+    small:SetText(L.NOTE_SIGNATURE)
+    local signature = text(note, 24, { 0.1, 0.15, 0.5 })
+    signature:SetFont("Fonts\\MORPHEUS.TTF", 24, "")
+    signature:SetPoint("TOPLEFT", 524, -442)
+    signature:SetText(L.NOTE_DOCTOR)
+    local stamp = note:CreateTexture(nil, "OVERLAY", nil, 7)
+    stamp:SetSize(84, 84)
+    stamp:SetPoint("TOPLEFT", 690, -406)
+    stamp:SetTexture(MEDIA .. "stamp")
+    local ok = paperButton(note, 374, function() note:Hide() end, true)
+    ok:SetPoint("BOTTOMLEFT", 22, 22)
+    ok.text:SetText(L.NOTE_OK)
+    note.ok = ok
+    note.never = paperButton(note, 374, function()
+        ns.Options().news = not ns.Options().news
+        UI.OpenNews()
+    end, true)
+    note.never:SetPoint("BOTTOMRIGHT", -22, 22)
+end
+
+function UI.OpenNews()
+    if not note then createNote() end
+    ns.DB().newsSeen = ns.VERSION
+    note.patient:SetText(ns.UnitFull("player") or "?")
+    note.version:SetText("Version " .. ns.VERSION)
+    note.never.text:SetText(ns.Options().news and L.NOTE_NEVER or L.NOTE_AGAIN)
+    note:Show()
+end
+
+-- Nach einem Update genau einmal, und nicht mitten im Kampf
+function UI.ShowNews()
+    if ns.DB().newsSeen == ns.VERSION or not ns.Options().news then return end
+    if InCombatLockdown() then return C_Timer.After(5, UI.ShowNews) end
+    ns.Effects.Sound("coin")
+    UI.OpenNews()
+end
+
 function UI.Create()
     createButton()
     createCard()
     createLegend()
     createBook()
     createSheet()
+    createLab()
+    createMini()
     UI.UpdateButton()
 end

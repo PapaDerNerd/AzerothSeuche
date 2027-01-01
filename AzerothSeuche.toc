@@ -4,7 +4,7 @@
 ## Notes: Catch silly diseases, collect them all and sneeze them on other players. /plague
 ## Notes-deDE: Fang dir alberne Krankheiten ein, sammle sie alle und niese andere Spieler an. /seuche
 ## Author: PapaDerNerd
-## Version: 0.7.9
+## Version: 0.8.6
 ## SavedVariables: AzerothSeucheDB
 ## SavedVariablesPerCharacter: AzerothSeucheCharDB
 ## IconTexture: Interface\AddOns\AzerothSeuche\Media\icon
@@ -19,4 +19,5 @@ Net.lua
 Senses.lua
 Effects.lua
 Doctor.lua
+Lab.lua
 UI.lua

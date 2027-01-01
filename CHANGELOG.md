@@ -1,5 +1,31 @@
 # Azeroth-Seuche
 
+## 0.8.6
+- Neu: Das Addon erkennt Mitspieler, die es auch haben. Beim Anvisieren leuchtet am Nies-Knopf ein grüner Keim auf
+- Neu: /seuche suche findet alle mit dem Addon in Gruppe, Gilde und Umkreis
+- Wer "Ansteckbar" ausschaltet, wird nicht gefunden
+
+## 0.8.5
+- Das Forschungsfenster ist jetzt viel kleiner und stört beim Spielen nicht mehr
+
+## 0.8.4
+- Das Forschungsfenster ist breiter, der Rang passt jetzt ganz hinein
+
+## 0.8.3
+- Neu: Knopf an der Minikarte für Impfpass, Forschung, Arzt und gelben Schein. Verschiebbar, mit /seuche minimap abschaltbar
+
+## 0.8.2
+- Der gelbe Schein ist breiter, und der Stempel verdeckt nichts mehr
+
+## 0.8.1
+- Neu: "Dr. Murksel informiert". Nach jedem Update erscheint einmal ein gelber Schein mit den Neuigkeiten, abschaltbar, mit /seuche schein jederzeit wieder da
+
+## 0.8.0
+- Neu: Forschungsaufträge von Doktor Murksel. Acht verschiedene, ohne Frist und ohne Strafe, alle auch allein machbar
+- Der Auftrag steht in einem eigenen Fenster, das beim Spielen offen bleiben kann (Knopf im Impfpass oder /seuche forschung)
+- Sechs Ränge vom Versuchskaninchen bis zu Doktor Murksels Nachfolger
+- Nach jedem Auftrag kannst du dir bei Kreaturen sofort wieder etwas holen
+
 ## 0.7.9
 - Ein Spruch verrät das Geheimnis von Hakkars Andenken nicht mehr zu früh
 
