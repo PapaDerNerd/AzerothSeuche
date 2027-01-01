@@ -22,7 +22,7 @@ Somewhere in Azeroth you will catch the Sewer Rat Sniffles, Kodo Burps or a bad 
 - **From isolated case to pandemic:** the addon counts the chain of infections. 250 in a row trigger the pandemic alarm
 - **Screen effects and sounds:** slime, sandstorm, frost, fog, darkness and more, each with its own silly shouts
 - **Doctor Botchit** hands out strange orders. Follow them to get well faster and earn a stamp
-- **Plague map:** germs on your world map show where someone got infected and with what, never who it was. Cured germs disappear
+- **Plague map:** germs on your world map show where someone got infected and with what, never who it was. Cured germs disappear. Works with the OpenMap addon too
 - **Research tasks:** sneeze for science, climb from test subject to Doctor Botchit's successor. Works without other players who have the addon
 - **Healing helps:** a heal from another player can cure you
 - **Streamer plagues** that only the streamer can start and that viewers spread
@@ -101,7 +101,7 @@ Irgendwo in Azeroth erwischt dich der Kanalratten-Schnupfen, der Kodo-Rülpser o
 - **Vom Einzelfall zur Pandemie:** Das Addon zählt die Ansteckungskette mit. 250 in Folge lösen den Pandemie-Alarm aus
 - **Bildschirmeffekte und Geräusche:** Schleim, Sandsturm, Frost, Nebel, Dunkelheit und mehr, dazu alberne Sprüche
 - **Doktor Murksel** verteilt seltsame Anordnungen. Wer sie befolgt, wird schneller gesund und bekommt einen Stempel
-- **Seuchenkarte:** Keime auf der Weltkarte zeigen, wo sich jemand angesteckt hat und womit, aber nie, wer es war. Nach der Heilung verschwinden sie
+- **Seuchenkarte:** Keime auf der Weltkarte zeigen, wo sich jemand angesteckt hat und womit, aber nie, wer es war. Nach der Heilung verschwinden sie. Auch mit dem Addon OpenMap
 - **Forschungsaufträge:** Niesen für die Wissenschaft, vom Versuchskaninchen bis zu Doktor Murksels Nachfolger. Geht auch ohne andere Spieler mit dem Addon
 - **Heilung hilft:** Ein Heilzauber von einem anderen Spieler kann dich kurieren
 - **Streamer-Seuchen**, die nur der Streamer auslösen kann und die seine Zuschauer verbreiten

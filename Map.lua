@@ -109,9 +109,60 @@ end
 
 function Map.Count() return count end
 
+------------------------------------------------------------------ OpenMap
+-- Zeigt ganz Azeroth nahtlos in einer Ansicht. Alles läuft über die offizielle Schnittstelle OpenMapAPI.
+local function openMap()
+    local api = OpenMapAPI
+    if type(api) == "table" and api.major == 1 and api.IsStitched and api.WorldFromMap and api.MapFromWorld then return api end
+end
+
+-- Der Ort auf OpenMaps Karte, auch außerhalb des Gebiets, das gerade darunter liegt (kleiner 0, größer 1)
+local function onOpenMap(g, shown)
+    local api = openMap()
+    if not api or not api.IsStitched() then return end
+    local u, v = api.WorldFromMap(g.map, g.x / 100, g.y / 100)
+    if u and v then return api.MapFromWorld(shown, u, v) end
+end
+
+-- Keime gehören über das Kartenbild, auch über das von OpenMap
+local function pinLevel(canvas)
+    local level, api = canvas:GetFrameLevel() + 2100, openMap()
+    local art = api and api.ArtTopLevel and api.ArtTopLevel()
+    if type(art) == "number" and art + 10 > level then level = art + 10 end
+    return math.min(level, 9900)
+end
+
+local function refreshSwitch()
+    local api = openMap()
+    if api and api.RefreshMenuToggles then pcall(api.RefreshMenuToggles) end
+end
+
+local function joinOpenMap()
+    local api = openMap()
+    if not api then return end
+    if api.RegisterCallback then
+        for _, event in ipairs({ "OpenMap_StitchedChanged", "OpenMap_ViewChanged", "OpenMap_Showing" }) do
+            pcall(api.RegisterCallback, "AzerothSeuche", event, function() Map.Refresh() end)
+        end
+    end
+    if api.RegisterMenuToggle then
+        local ok, err = pcall(api.RegisterMenuToggle, "AzerothSeuche", { id = "map", label = L.MAP, icon = MEDIA .. "icon",
+            get = function() return ns.Options().mapShow end,
+            set = function(on)
+                ns.Options().mapShow = on and true or false
+                Map.Refresh()
+            end,
+            onRightClick = function() Map.ToggleShare() end, rightClickTip = L.MAP_SHARE })
+        if not ok then stats.error = tostring(err) end
+    end
+    Map.openMap = true
+end
+
 ------------------------------------------------------------------ Anzeige auf der Weltkarte
 -- Auf Karten, in denen das Gebiet nur ein Teil ist (Kontinent), wird umgerechnet
 local function place(g, shown)
+    local x, y = onOpenMap(g, shown)
+    if x and y then return x, y end
     if g.map == shown then return g.x / 100, g.y / 100 end
     if not C_Map.GetMapRectOnMap then return end
     local ok, x1, x2, y1, y2 = pcall(C_Map.GetMapRectOnMap, g.map, shown)
@@ -145,6 +196,7 @@ local function draw()
     local canvas = WorldMapFrame:GetCanvas()
     local w, h, zoom, used = canvas:GetWidth(), canvas:GetHeight(), WorldMapFrame:GetCanvasScale(), 0
     if not zoom or zoom <= 0 then zoom = 1 end
+    local level, fighting = pinLevel(canvas), InCombatLockdown()
     local function put(g, mine)
         local x, y = place(g, shown)
         if not x then return end
@@ -155,7 +207,8 @@ local function draw()
         p.id, p.mine = g.id, mine
         p.tex:SetVertexColor(c[1], c[2], c[3])
         p:SetScale(1 / zoom)
-        p:SetFrameLevel(canvas:GetFrameLevel() + (mine and 2100 or 2000))
+        -- Ebenen auf der Karte sind im Kampf gesperrt, danach wird neu gezeichnet
+        if not fighting then p:SetFrameLevel(level + (mine and 5 or 0)) end
         p:ClearAllPoints()
         -- Ein paar Pixel Versatz, damit Keime am selben Ort nicht genau übereinander liegen
         p:SetPoint("CENTER", canvas, "TOPLEFT", x * w * zoom + n % 13 - 6, -y * h * zoom + n % 11 - 5)
@@ -182,6 +235,7 @@ function Map.ToggleShow()
     o.mapShow = not o.mapShow
     ns.Chat(o.mapShow and L.MAP_ON or L.MAP_OFF)
     Map.Refresh()
+    refreshSwitch()
 end
 
 -- Wer nicht teilt, verlässt den Kanal und sieht nur noch die eigenen Keime
@@ -232,6 +286,7 @@ local function attach()
     WorldMapFrame:HookScript("OnShow", Map.Refresh)
     if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", Map.Refresh) end
     if WorldMapFrame.OnCanvasScaleChanged then hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", Map.Refresh) end
+    joinOpenMap()
     Map.Refresh()
 end
 
@@ -250,5 +305,5 @@ end
 
 function Map.Status()
     return L.STATUS_MAP:format(tostring(channel() or "-"), stats.sent, tostring(stats.code), stats.got, count,
-        button and L.ON or L.OFF, stats.error or "-")
+        button and L.ON or L.OFF, Map.openMap and L.ON or L.OFF, stats.error or "-")
 end

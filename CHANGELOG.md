@@ -1,5 +1,10 @@
 # Azeroth-Seuche
 
+## 0.9.3
+- Neu: Die Seuchenkarte arbeitet mit dem Addon OpenMap zusammen. Keime erscheinen auf der ganzen nahtlosen Karte
+- Keime anderer Spieler konnten mit OpenMap hinter dem Kartenbild verschwinden, jetzt liegen alle Keime davor
+- In OpenMaps Menü gibt es einen Schalter für die Seuchenkarte, Rechtsklick schaltet das Teilen um
+
 ## 0.9.2
 - Eine Ansteckung zählt nur noch, wenn die Antwort wirklich von dem Spieler kommt, den du angeniest hast
 

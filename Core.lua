@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.9.2"
+ns.VERSION = "0.9.3"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -470,7 +470,7 @@ frame:SetScript("OnEvent", function(self, event, name)
     elseif event == "CHAT_MSG_SYSTEM" then
         onSystem(name)
     else
-        if event == "PLAYER_REGEN_ENABLED" then fightOver() else watchFoe() end
+        if event == "PLAYER_REGEN_ENABLED" then fightOver() ns.Map.Refresh() else watchFoe() end
         if event == "UPDATE_MOUSEOVER_UNIT" then return ns.Net.Hover() end
         if event == "PLAYER_TARGET_CHANGED" then ns.Streamer.Look() ns.Net.Look() end
         if event ~= "PLAYER_TARGET_CHANGED" then ns.Effects.Update() end
