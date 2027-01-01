@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local L, Diseases = ns.L, ns.Diseases
 
-ns.VERSION = "0.8.6"
+ns.VERSION = "0.8.8"
 local MAX_ACTIVE = 3
 local IMMUNE = 600             -- so lange schützt eine überstandene Krankheit
 local FIGHT_CHANCE, TOUCH_CHANCE, MUTATION_CHANCE = 0.04, 0.10, 0.05
@@ -378,7 +378,7 @@ SlashCmdList.AZEROTHSEUCHE = function(msg)
     if msg == "status" then
         local s = ns.Net.stats
         ns.Chat(L.STATUS:format(ns.VERSION, s.sent, s.replies, s.got, tostring(s.code), s.secret))
-        ns.Chat(L.STATUS_SEARCH:format(s.asked, s.found, tostring(s.yell)))
+        ns.Chat(L.STATUS_SEARCH:format(s.asked, s.found, tostring(s.askCode), s.hover, s.blind, s.side, s.again))
         local h = ns.Doctor.heals
         ns.Chat(L.STATUS_HEAL:format(h.seen, h.own, h.cured))
         local zone, map = ns.ZoneDisease()
@@ -452,6 +452,7 @@ frame:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         self:RegisterEvent("PLAYER_TARGET_CHANGED")
+        self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
         C_Timer.NewTicker(1, function() watchFoe() ns.Tick() watchPet() watchCity() end)
         ns.Chat(L.READY)
         C_Timer.After(5, function()
@@ -466,6 +467,7 @@ frame:SetScript("OnEvent", function(self, event, name)
         onSystem(name)
     else
         if event == "PLAYER_REGEN_ENABLED" then fightOver() else watchFoe() end
+        if event == "UPDATE_MOUSEOVER_UNIT" then return ns.Net.Hover() end
         if event == "PLAYER_TARGET_CHANGED" then ns.Streamer.Look() ns.Net.Look() end
         if event ~= "PLAYER_TARGET_CHANGED" then ns.Effects.Update() end
     end

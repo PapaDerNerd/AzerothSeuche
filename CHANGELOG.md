@@ -1,5 +1,12 @@
 # Azeroth-Seuche
 
+## 0.8.8
+- /seuche status zeigt genauer, was bei der Suche nach Mitspielern passiert
+
+## 0.8.7
+- Neu: Fahr mit der Maus über andere Spieler, und im Tooltip steht, ob sie das Addon auch haben
+- /seuche suche fragt Gruppe und Gilde und zeigt alle, die du in den letzten 30 Minuten gefunden hast. Im Umkreis suchen lässt WoW Forever nicht zu
+
 ## 0.8.6
 - Neu: Das Addon erkennt Mitspieler, die es auch haben. Beim Anvisieren leuchtet am Nies-Knopf ein grüner Keim auf
 - Neu: /seuche suche findet alle mit dem Addon in Gruppe, Gilde und Umkreis

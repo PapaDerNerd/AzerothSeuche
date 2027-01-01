@@ -15,7 +15,7 @@ Somewhere in Azeroth you will catch the Sewer Rat Sniffles, Kodo Burps or a bad 
 ## Features
 
 - **63 diseases to collect:** 10 general ones, one for each of the 44 zones of WoW Forever and one for each of the 9 races
-- **Sneeze on other players:** if they have the addon too, they can catch it and pass it on
+- **Sneeze on other players:** if they have the addon too, they can catch it and pass it on. Their tooltip tells you who does
 - **Sneeze on creatures and NPCs** or simply fight them to catch something new
 - **The rarer the disease, the harder it is to catch.** Two diseases at once can even mutate
 - **Vaccination card:** symptoms, who infected you, when and where, and how far the plague has spread
@@ -51,7 +51,7 @@ I will contact you briefly through your channel to make sure the request is real
 - `/achoo`: sneeze on your target (handy for macros)
 - `/plague doctor`: see the doctor
 - `/plague research`: show your research task
-- `/plague search`: find others with the addon in your group, guild and nearby
+- `/plague search`: find others with the addon in your group and guild
 - `/plague button`: hide or show the sneeze button
 - `/plague legend` and `/plague pandemic`: preview the big moments
 - `/plague outbreak`: for streamers, start your own plague
@@ -91,7 +91,7 @@ Irgendwo in Azeroth erwischt dich der Kanalratten-Schnupfen, der Kodo-Rülpser o
 ## Funktionen
 
 - **63 Krankheiten zum Sammeln:** 10 allgemeine, eine für jedes der 44 Gebiete von WoW Forever und eine für jedes der 9 Völker
-- **Andere Spieler anniesen:** Haben sie das Addon auch, können sie sich anstecken und die Seuche weitergeben
+- **Andere Spieler anniesen:** Haben sie das Addon auch, können sie sich anstecken und die Seuche weitergeben. Wer es hat, siehst du im Tooltip
 - **Kreaturen und NPCs anniesen** oder einfach bekämpfen, um dir etwas Neues einzufangen
 - **Je seltener die Krankheit, desto schwerer bekommt man sie.** Zwei zugleich können sogar mutieren
 - **Impfpass:** Symptome, wer dich wann und wo angesteckt hat und wie weit die Seuche gekommen ist
@@ -127,7 +127,7 @@ Ich melde mich kurz über deinen Kanal, um sicherzugehen, dass die Anfrage wirkl
 - `/anniesen`: dein Ziel anniesen (praktisch für Makros)
 - `/seuche arzt`: zum Arzt gehen
 - `/seuche forschung`: deinen Forschungsauftrag zeigen
-- `/seuche suche`: andere mit dem Addon in Gruppe, Gilde und Umkreis finden
+- `/seuche suche`: andere mit dem Addon in Gruppe und Gilde finden
 - `/seuche knopf`: Nies-Knopf aus- oder einblenden
 - `/seuche legende` und `/seuche pandemie`: die großen Auftritte vorführen
 - `/seuche ausbruch`: für Streamer, startet die eigene Seuche

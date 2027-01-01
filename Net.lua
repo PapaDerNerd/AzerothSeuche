@@ -2,7 +2,7 @@
 -- Alles läuft als unsichtbare Addon-Nachricht per Flüstern an genau einen Spieler.
 --   S^Version^Krankheit^Kettenglied^Kennung   ich niese dich an
 --   A^Ergebnis^Kennung                        1 angesteckt, 2 hat es schon, 3 immun, 4 will nicht, 5 abgewehrt
---   Q^Kennung                                 hast du das Addon auch? (Flüstern, Gruppe, Gilde oder Umkreis)
+--   Q^Kennung                                 hast du das Addon auch? (Flüstern, Gruppe oder Gilde)
 --   I^Kennung                                 ja, und ich bin ansteckbar (immer per Flüstern zurück)
 -- Es wird nie Text von anderen übernommen, nur Zahlen. Der Name kommt vom Server.
 local _, ns = ...
@@ -11,7 +11,9 @@ local PREFIX = "AzSeuche1"
 local SNEEZE_PAUSE, ANSWER_WAIT = 6, 5
 local MAX_LINK = 9999
 
-local Net = { stats = { sent = 0, replies = 0, got = 0, secret = 0, asked = 0, found = 0 } }
+local Net = { stats = { sent = 0, replies = 0, got = 0, secret = 0, asked = 0, found = 0,
+    -- Anvisiert oder unter der Maus: gesehen, nicht lesbar, Gegenseite, schon gefragt
+    hover = 0, blind = 0, side = 0, again = 0 } }
 ns.Net = Net
 local stats, pending, lastFrom, lastSneeze = Net.stats, {}, {}, -SNEEZE_PAUSE
 
@@ -34,24 +36,34 @@ local function send(msg, target)
 end
 
 ------------------------------------------------------------------ Wer hat das Addon auch?
-local LOOK_WAIT, LOOK_GAP = 0.7, 2      -- kurz stehen bleiben auf dem Ziel, Abstand zwischen zwei Fragen
+local LOOK_WAIT, ASK_GAP = 0.7, 1.2     -- kurz stehen bleiben auf dem Ziel, Abstand zwischen zwei Fragen
 local ASK_AGAIN, KNOWN_FOR = 600, 1800  -- wer nicht antwortet, wird so lange in Ruhe gelassen
 local SEARCH_PAUSE, SEARCH_WAIT = 30, 5
-local known, askedAt, asks = {}, {}, {}
-local lastAsk, lastSearch, looked = -LOOK_GAP, -SEARCH_PAUSE, 0
+local MAX_QUEUE = 15
+local known, askedAt, asks, queue = {}, {}, {}, {}
+local lastSearch, looked, asking = -SEARCH_PAUSE, 0, false
 
 -- Der Server schreibt Namen anders als das Spiel, darum zählen nur die Buchstaben
 local function key(name) return (name:gsub("[%s%p%c]+", "")) end
 
-local function remember(name)
-    if not known[key(name)] then stats.found = stats.found + 1 end
-    known[key(name)] = GetTime()
-    ns.UI.UpdateButton()
+function Net.HasAddon(name)
+    local k = name and known[key(name)]
+    return k ~= nil and GetTime() - k.at < KNOWN_FOR
 end
 
-function Net.HasAddon(name)
-    local t = name and known[key(name)]
-    return t ~= nil and GetTime() - t < KNOWN_FOR
+local function addLine(tooltip)
+    tooltip:AddLine(L.HOVER, 0.4, 1, 0.3)
+    tooltip:Show()
+end
+
+local function remember(name)
+    local fresh = not Net.HasAddon(name)
+    if not known[key(name)] then stats.found = stats.found + 1 end
+    known[key(name)] = { at = GetTime(), name = name }
+    ns.UI.UpdateButton()
+    -- Die Antwort kam, während die Maus noch auf ihm steht
+    local over = fresh and Read(UnitIsPlayer, "mouseover") == true and ns.UnitFull("mouseover")
+    if over and key(over) == key(name) and GameTooltip:IsShown() then addLine(GameTooltip) end
 end
 
 local function ask(entry)
@@ -62,35 +74,69 @@ local function ask(entry)
     return "Q^" .. nonce
 end
 
--- Nur Spieler der eigenen Seite: Bei der Gegenseite käme sonst bei jedem Anvisieren eine Fehlermeldung vom Server
+-- Der Server bremst Addons, die zu viel auf einmal schicken. Darum geht es schön der Reihe nach.
+local function nextQuestion()
+    local name = table.remove(queue, 1)
+    if not name or InCombatLockdown() then
+        asking, queue = false, {}
+        return
+    end
+    asking = true
+    local code = post(ask({ name = name }), "WHISPER", name)
+    stats.askCode = code
+    -- Kam die Frage nicht raus, darf man es beim nächsten Mal noch einmal versuchen
+    if code ~= nil and code ~= 0 and code ~= true then askedAt[key(name)] = nil end
+    C_Timer.After(ASK_GAP, nextQuestion)
+end
+
+-- Nur Spieler der eigenen Seite: Bei der Gegenseite käme sonst jedes Mal eine Fehlermeldung vom Server
+local function askUnit(unit, first)
+    if InCombatLockdown() then return end
+    if Read(UnitExists, unit) == false then return end
+    local isPlayer = Read(UnitIsPlayer, unit)
+    if isPlayer == false or Read(UnitIsUnit, unit, "player") then return end
+    stats.hover = stats.hover + 1
+    local side, name, now = Read(UnitFactionGroup, unit), ns.UnitFull(unit), GetTime()
+    if not isPlayer or side == nil or not name then stats.blind = stats.blind + 1 return end
+    if side ~= Read(UnitFactionGroup, "player") then stats.side = stats.side + 1 return end
+    if Net.HasAddon(name) or #queue >= MAX_QUEUE then return end
+    local k = key(name)
+    if askedAt[k] and now - askedAt[k] < ASK_AGAIN then stats.again = stats.again + 1 return end
+    askedAt[k] = now
+    table.insert(queue, first and 1 or #queue + 1, name)
+    if not asking then nextQuestion() end
+end
+
 function Net.Look()
     ns.UI.UpdateButton()
     looked = looked + 1
     local mine = looked
-    C_Timer.After(LOOK_WAIT, function()
-        if mine ~= looked or InCombatLockdown() then return end
-        if Read(UnitExists, "target") ~= true or Read(UnitIsPlayer, "target") ~= true or Read(UnitIsUnit, "target", "player") then return end
-        local side = Read(UnitFactionGroup, "target")
-        if side == nil or side ~= Read(UnitFactionGroup, "player") then return end
-        local name, now = ns.UnitFull("target"), GetTime()
-        if not name or Net.HasAddon(name) or now - lastAsk < LOOK_GAP then return end
-        if askedAt[key(name)] and now - askedAt[key(name)] < ASK_AGAIN then return end
-        lastAsk, askedAt[key(name)] = now, now
-        post(ask({ name = name }), "WHISPER", name)
-    end)
+    C_Timer.After(LOOK_WAIT, function() if mine == looked then askUnit("target", true) end end)
 end
 
+function Net.Hover() askUnit("mouseover") end
+
+local function onTooltip(tooltip)
+    if tooltip ~= GameTooltip or Read(UnitIsPlayer, "mouseover") ~= true then return end
+    if Net.HasAddon(ns.UnitFull("mouseover")) then tooltip:AddLine(L.HOVER, 0.4, 1, 0.3) end
+end
+
+-- Zeigt auch, wen man in der letzten halben Stunde schon gefunden hat.
+-- Eine Suche im Umkreis ("YELL") lehnt WoW Forever ab, geprüft am 01.01.2027.
 function Net.Search()
     local wait = SEARCH_PAUSE - (GetTime() - lastSearch)
     if wait > 0 then return ns.Chat(L.WAIT:format(math.ceil(wait))) end
     lastSearch = GetTime()
-    local names, seen = {}, {}
-    local msg = ask({ names = names, seen = seen })
-    if Read(IsInRaid) then post(msg, "RAID") elseif Read(IsInGroup) then post(msg, "PARTY") end
-    if Read(IsInGuild) then post(msg, "GUILD") end
-    stats.yell = post(msg, "YELL")
-    ns.Chat(L.SEARCHING)
-    C_Timer.After(SEARCH_WAIT, function()
+    local raid, group, guild = Read(IsInRaid), Read(IsInGroup), Read(IsInGuild)
+    if group or guild then
+        local msg = ask({})
+        if raid then post(msg, "RAID") elseif group then post(msg, "PARTY") end
+        if guild then post(msg, "GUILD") end
+        ns.Chat(L.SEARCHING)
+    end
+    C_Timer.After(group and SEARCH_WAIT or guild and SEARCH_WAIT or 0, function()
+        local names = {}
+        for _, k in pairs(known) do if Net.HasAddon(k.name) then names[#names + 1] = k.name end end
         table.sort(names)
         ns.Chat(#names > 0 and L.FOUND:format(#names, table.concat(names, ", ")) or L.FOUND_NONE)
     end)
@@ -112,13 +158,7 @@ end
 
 local function onHere(sender, nonce)
     local a = asks[nonce or ""]
-    if not a then return end
-    local name = Net.ShowName(sender)
-    remember(a.name or name)
-    if a.names and not a.seen[sender] then
-        a.seen[sender] = true
-        a.names[#a.names + 1] = name
-    end
+    if a then remember(a.name or Net.ShowName(sender)) end
 end
 
 ------------------------------------------------------------------ Anniesen
@@ -243,4 +283,9 @@ function Net.Start()
     local f = CreateFrame("Frame")
     f:RegisterEvent("CHAT_MSG_ADDON")
     f:SetScript("OnEvent", function(_, _, ...) Net.Receive(...) end)
+    if TooltipDataProcessor and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, onTooltip)
+    elseif GameTooltip.HookScript then
+        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", onTooltip)
+    end
 end
